@@ -84,5 +84,6 @@ Inbound texts can ask for `PAY`/`LINK`, `STATUS`, or `HELP`, or send a 4–8 dig
 - `/texas-dps/guides` and `/texas-dps/guides/[slug]`
 - `/privacy`, `/terms`, `/disclaimer`
 - `/sitemap.xml`, `/robots.txt`
+- `/llms.txt`, `/llms-full.txt`
 
 Older paths such as `/book`, `/locations/...`, `/services/...`, and `/guides/...` redirect to the Texas DPS URLs.

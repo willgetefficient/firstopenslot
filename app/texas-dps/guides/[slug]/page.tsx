@@ -18,6 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title: guide.metaTitle,
     description: guide.metaDescription,
     path: `/texas-dps/guides/${slug}`,
+    type: "article",
   });
 }
 
@@ -42,6 +43,15 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
               ],
             },
             {
+              "@type": "Article",
+              headline: guide.title,
+              description: guide.metaDescription,
+              inLanguage: "en-US",
+              mainEntityOfPage: `${url}/texas-dps/guides/${slug}`,
+              author: { "@type": "Organization", name: "First Open Slot", url },
+              publisher: { "@type": "Organization", name: "First Open Slot", url },
+            },
+            {
               "@type": "FAQPage",
               mainEntity: guide.faqs.map((faq) => ({
                 "@type": "Question",
@@ -54,6 +64,10 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
       />
       <p className="text-sm font-semibold uppercase tracking-[0.16em] text-gold">Guide</p>
       <h1 className="mt-3 font-display text-4xl text-navy">{guide.title}</h1>
+      <aside className="mt-6 rounded-2xl border border-gold/30 bg-gold-soft/60 p-5">
+        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-gold">Quick Answer</p>
+        <p className="mt-2 text-lg leading-8 text-navy">{guide.quickAnswer}</p>
+      </aside>
       <p className="mt-4 text-lg leading-8 text-muted">{guide.summary}</p>
       {guide.sections.map((section) => (
         <section key={section.heading} className="mt-10">

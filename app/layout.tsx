@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Fraunces, Source_Sans_3 } from "next/font/google";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { BRAND, DISCLAIMER, siteUrl } from "@/lib/site";
+import { OG_IMAGE, OG_IMAGE_URL } from "@/lib/seo";
+import { BRAND, CANONICAL_ORIGIN, DISCLAIMER } from "@/lib/site";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -15,29 +16,39 @@ const sourceSans = Source_Sans_3({
   variable: "--font-source",
 });
 
+const DEFAULT_TITLE = `${BRAND} | Lock the Slot by Text`;
+const DEFAULT_DESCRIPTION =
+  "Independent SMS concierge for hard-to-get appointments. Live now for Texas DPS road tests and first-time licenses. $39 only after your appointment is confirmed.";
+
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl()),
+  metadataBase: new URL("https://firstopenslot.com"),
   title: {
-    default: `${BRAND} | Lock the Slot by Text`,
+    default: DEFAULT_TITLE,
     template: `%s | ${BRAND}`,
   },
-  description:
-    "Independent SMS concierge for hard-to-get appointments. Live now for Texas DPS road tests and first-time licenses. $39 only after your appointment is confirmed.",
+  description: DEFAULT_DESCRIPTION,
   applicationName: BRAND,
   robots: { index: true, follow: true },
+  openGraph: {
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    url: `${CANONICAL_ORIGIN}/`,
+    type: "website",
+    siteName: BRAND,
+    locale: "en_US",
+    images: [OG_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    images: [OG_IMAGE_URL],
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${fraunces.variable} ${sourceSans.variable} h-full antialiased`}>
-      <head>
-        <meta property="og:title" content="First Open Slot" />
-        <meta property="og:image" content="/og.jpg" />
-        <meta property="og:image:type" content="image/jpeg" />
-        <meta property="og:image:width" content="1200" />
-        <meta property="og:image:height" content="630" />
-        <meta name="twitter:card" content="summary_large_image" />
-      </head>
       <body className="flex min-h-full flex-col bg-cream text-ink">
         <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:bg-paper focus:px-3 focus:py-2">
           Skip to content

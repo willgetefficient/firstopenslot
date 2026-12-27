@@ -48,6 +48,11 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
+              <Link href="/texas-dps/guides" className="text-paper/85 no-underline">
+                Guides
+              </Link>
+            </li>
+            <li>
               <Link href="/texas-dps/guides/how-to-get-a-faster-texas-dps-appointment" className="text-paper/85 no-underline">
                 Faster appointments
               </Link>

@@ -1,4 +1,5 @@
 import type { Faq } from "@/lib/locations";
+import { extraGuides } from "@/lib/guides-extra";
 
 export type ServicePage = {
   slug: string;
@@ -17,6 +18,7 @@ export type GuidePage = {
   title: string;
   metaTitle: string;
   metaDescription: string;
+  quickAnswer: string;
   summary: string;
   sections: { heading: string; body: string[]; bullets?: string[] }[];
   faqs: Faq[];
@@ -108,6 +110,7 @@ export const services: ServicePage[] = [
     ],
     related: [
       { href: "/texas-dps/guides/texas-dps-road-test-checklist", label: "Road test checklist" },
+      { href: "/texas-dps/guides/texas-teen-road-test-appointment-sooner", label: "Teen road test sooner" },
       { href: "/texas-dps/guides/how-to-get-a-faster-texas-dps-appointment", label: "Faster appointment guide" },
       { href: "/texas-dps/locations", label: "Texas office pages" },
     ],
@@ -163,7 +166,8 @@ export const services: ServicePage[] = [
     ],
     related: [
       { href: "/texas-dps/road-test", label: "Road test appointments" },
-      { href: "/texas-dps/guides/how-to-get-a-faster-texas-dps-appointment", label: "Faster appointment guide" },
+      { href: "/texas-dps/guides/first-time-adult-texas-driver-license-appointment", label: "First-time adult license guide" },
+      { href: "/texas-dps/guides/moving-to-texas-out-of-state-license-transfer", label: "Out-of-state transfer guide" },
       { href: "/texas-dps/book", label: "Start a request" },
     ],
   },
@@ -176,6 +180,8 @@ export const guides: GuidePage[] = [
     metaTitle: "How to Get a Faster Texas DPS Appointment | Cancellations and Mega Centers",
     metaDescription:
       "A practical guide to faster Texas DPS appointments: morning cancellations, which Mega Centers release slots, documents to prepare, and when an SMS concierge saves weeks.",
+    quickAnswer:
+      "Texas DPS lets you schedule appointments up to six months ahead, but the near dates disappear first. A faster appointment usually comes from cancellations, a wider office list, and documents that are already ready.",
     summary:
       "Texas DPS posts appointments up to six months ahead, and the near dates disappear. A faster appointment usually comes from cancellations, a wider office list, and documents that are already ready.",
     sections: [
@@ -228,6 +234,8 @@ export const guides: GuidePage[] = [
       },
     ],
     related: [
+      { href: "/texas-dps/guides/texas-dps-same-day-cancellation-appointments", label: "Same-day cancellations" },
+      { href: "/texas-dps/guides/texas-dps-mega-center-walk-in", label: "Mega Center walk-in rules" },
       { href: "/texas-dps/guides/texas-dps-road-test-checklist", label: "Road test checklist" },
       { href: "/texas-dps/locations", label: "Metro and office pages" },
       { href: "/texas-dps/book", label: "Ask us to watch" },
@@ -239,6 +247,8 @@ export const guides: GuidePage[] = [
     metaTitle: "Texas DPS Road Test Checklist | ITTD, Insurance, and Parent Forms",
     metaDescription:
       "Parent and teen checklist for a Texas DPS road test: ITTD certificate, learner license, insurance, vehicle inspection items, and the forms to have ready before the appointment.",
+    quickAnswer:
+      "A Texas teen road test needs a learner license, an ITTD certificate dated within 90 days, driver-education proof, insurance, and a vehicle that can pass the DPS inspection. A sooner appointment only counts if the teen and the vehicle are already ready.",
     summary:
       "A sooner road-test appointment only counts if the teen and the vehicle are ready. Use this checklist before you accept a date.",
     sections: [
@@ -299,10 +309,13 @@ export const guides: GuidePage[] = [
     ],
     related: [
       { href: "/texas-dps/road-test", label: "Road test concierge" },
+      { href: "/texas-dps/guides/texas-dps-road-test-documents-vehicle-requirements", label: "Exact documents and vehicle rules" },
+      { href: "/texas-dps/guides/texas-teen-road-test-appointment-sooner", label: "Teen road test sooner" },
       { href: "/texas-dps/guides/how-to-get-a-faster-texas-dps-appointment", label: "Faster appointment guide" },
       { href: "/texas-dps/book", label: "Watch for a road test" },
     ],
   },
+  ...extraGuides,
 ];
 
 export function getService(slug: string): ServicePage | undefined {
