@@ -16,6 +16,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 const suites = [
   { name: "sms", script: "scripts/test-sms-flow.mjs" },
   { name: "payment-link", script: "scripts/test-payment-link.mjs" },
+  { name: "payments", script: "scripts/test-payment-fixes.mjs" },
 ];
 
 const extraArgs = process.argv.slice(2);

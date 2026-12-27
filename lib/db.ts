@@ -63,6 +63,8 @@ async function loadD1(): Promise<D1DatabaseLike | null> {
     await addD1Column(db, "alter table booking_requests add column stripe_payment_intent_id text");
     await addD1Column(db, "alter table booking_requests add column card_status text default 'pending'");
     await addD1Column(db, "alter table booking_requests add column verification_code text");
+    await addD1Column(db, "alter table booking_requests add column stripe_refund_id text");
+    await addD1Column(db, "alter table booking_requests add column refunded_at text");
     await db
       .prepare(
         "create table if not exists sms_messages (id text primary key, request_id text, direction text not null, from_number text not null, to_number text not null, body text not null, twilio_sid text, created_at text not null default (datetime('now')))",

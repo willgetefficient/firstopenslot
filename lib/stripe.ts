@@ -7,6 +7,17 @@ const STRIPE_SITE_METADATA = {
   vertical: "texas-dps",
 } as const;
 
+// Prefix "FIRST OPEN" (10) + "* " (2) + suffix must stay within Stripe's 22-character limit.
+export const STATEMENT_DESCRIPTOR_SUFFIX = "TX DPS";
+
+export function chargeIdempotencyKey(requestId: string): string {
+  return `fos-charge-${requestId}`;
+}
+
+export function refundIdempotencyKey(requestId: string): string {
+  return `fos-refund-${requestId}`;
+}
+
 export function stripeConfigured(): boolean {
   return Boolean(process.env.STRIPE_SECRET_KEY?.trim());
 }
@@ -59,19 +70,42 @@ export async function chargeConfirmedAppointment(input: {
     throw new Error("Stripe is not configured.");
   }
 
-  const intent = await stripe.paymentIntents.create({
-    amount: FEE_CENTS,
-    currency: "usd",
-    customer: input.customerId,
-    payment_method: input.paymentMethodId,
-    off_session: true,
-    confirm: true,
-    description: "First Open Slot appointment confirmation fee",
-    statement_descriptor_suffix: "FIRSTOPENSLOT",
-    metadata: { ...STRIPE_SITE_METADATA, requestId: input.requestId },
-  });
+  const intent = await stripe.paymentIntents.create(
+    {
+      amount: FEE_CENTS,
+      currency: "usd",
+      customer: input.customerId,
+      payment_method: input.paymentMethodId,
+      off_session: true,
+      confirm: true,
+      description: "First Open Slot appointment confirmation fee",
+      statement_descriptor_suffix: STATEMENT_DESCRIPTOR_SUFFIX,
+      metadata: { ...STRIPE_SITE_METADATA, requestId: input.requestId },
+    },
+    { idempotencyKey: chargeIdempotencyKey(input.requestId) },
+  );
 
   return intent.id;
+}
+
+export async function refundConfirmedAppointment(input: {
+  paymentIntentId: string;
+  requestId: string;
+}): Promise<{ refundId: string; status: string | null }> {
+  const stripe = getStripe();
+  if (!stripe) {
+    throw new Error("Stripe is not configured.");
+  }
+
+  const refund = await stripe.refunds.create(
+    {
+      payment_intent: input.paymentIntentId,
+      metadata: { ...STRIPE_SITE_METADATA, requestId: input.requestId },
+    },
+    { idempotencyKey: refundIdempotencyKey(input.requestId) },
+  );
+
+  return { refundId: refund.id, status: refund.status };
 }
 
 export function stripeObjectId(

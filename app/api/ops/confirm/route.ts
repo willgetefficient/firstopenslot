@@ -7,8 +7,7 @@ import {
   paymentMethodFromSetupIntent,
   stripeConfigured,
 } from "@/lib/stripe";
-import { sendSms } from "@/lib/sms";
-import { BRAND } from "@/lib/site";
+import { appointmentConfirmedMessage, sendSms } from "@/lib/sms";
 import { opsAuthorized, opsConfigured } from "@/lib/ops-auth";
 
 export async function POST(request: Request) {
@@ -77,7 +76,7 @@ export async function POST(request: Request) {
   if (phone) {
     await sendSms(
       phone,
-      `${BRAND}: Your DPS appointment is confirmed. The $39 concierge fee is due now that the slot is locked. Reply STOP to opt out.`,
+      appointmentConfirmedMessage(Boolean(paymentIntentId)),
       requestId,
     ).catch(() => undefined);
   }

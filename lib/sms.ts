@@ -77,6 +77,13 @@ export async function sendSms(
   return { status: "sent", sid: messageSid };
 }
 
+export function appointmentConfirmedMessage(charged: boolean): string {
+  if (charged) {
+    return `${BRAND}: Your DPS appointment is confirmed. The $39 concierge fee has been charged. Reply STOP to opt out.`;
+  }
+  return `${BRAND}: Your DPS appointment is confirmed. The $39 concierge fee has not been charged yet. Reply STOP to opt out.`;
+}
+
 export function intakeReceivedMessage(reference: string, payUrl?: string | null): string {
   if (payUrl) {
     return `${BRAND}: Request ${reference} received! Finish saving your card ($0 today, $39 only when booked): ${payUrl}`;

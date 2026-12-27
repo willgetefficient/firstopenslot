@@ -45,7 +45,8 @@ Set `SITE_URL` only when you need canonical URLs to differ from `https://firstop
 - `npm run build:vinext` — Cloudflare Worker bundle
 - `npm run test:sms` — back-and-forth SMS webhook flow
 - `npm run test:payment-link` — payment link extracted from the PAY text
-- `npm run test:e2e` — both suites, with a pass/fail summary
+- `npm run test:payments` — statement descriptor, charge idempotency, refunds, and confirmation SMS copy
+- `npm run test:e2e` — SMS, payment-link, and payment-fix suites, with a pass/fail summary
 
 The e2e scripts default to `BASE_URL=http://127.0.0.1:8787`. Pass `--base-url https://firstopenslot.com` to target production. If `TWILIO_AUTH_TOKEN` is set, the scripts sign `X-Twilio-Signature`. If `CONCIERGE_OPS_TOKEN` is set, the SMS suite also reads the logged thread from `GET /api/ops/sms`.
 
@@ -66,11 +67,11 @@ Names only. Do not commit secret values.
 | `TWILIO_FROM_NUMBER` | SMS sender number, if not using a Messaging Service |
 | `TWILIO_MESSAGING_SERVICE_SID` | Optional Twilio Messaging Service for A2P 10DLC |
 | `ALLOW_UNSIGNED_TWILIO_TEST` | Local-only escape hatch for unsigned webhook tests on localhost |
-| `CONCIERGE_OPS_TOKEN` | Bearer token for ops confirm, payment-link, and SMS routes |
+| `CONCIERGE_OPS_TOKEN` | Bearer token for ops confirm, payment-link, SMS, and refund routes |
 
 Card hold flow: `POST /api/requests` creates a Stripe customer and SetupIntent when `STRIPE_SECRET_KEY` is set, then texts a signed `https://firstopenslot.com/pay/FOS-…?t=…` link. The customer can finish saving the card on `/pay/[requestId]`, on `/texas-dps/book`, or by texting `PAY`. The $39 PaymentIntent is created only from the ops confirmation route, after the appointment is confirmed.
 
-Inbound texts can ask for `PAY`/`LINK`, `STATUS`, or `HELP`, or send a 4–8 digit DPS verification code. Ops can send a follow-up with `POST /api/ops/sms` and read the thread with `GET /api/ops/sms?requestId=FOS-…`.
+Inbound texts can ask for `PAY`/`LINK`, `STATUS`, or `HELP`, or send a 4–8 digit DPS verification code. Ops can send a follow-up with `POST /api/ops/sms` and read the thread with `GET /api/ops/sms?requestId=FOS-…`. Ops can refund a charged booking with `POST /api/ops/refund`. Apply `migrations/d1/004_stripe_refund.sql` to production D1 `firstopenslot-db` before deploying refund handling. Local Postgres/PGlite uses `migrations/004_stripe_refund.sql`.
 
 ## Routes
 
@@ -78,6 +79,7 @@ Inbound texts can ask for `PAY`/`LINK`, `STATUS`, or `HELP`, or send a 4–8 dig
 - `/texas-dps` Texas DPS pillar hub
 - `/texas-dps/book` intake
 - `/pay/[requestId]` signed mobile card-save link
+- `POST /api/ops/refund` Bearer-protected refund for a charged booking
 - `/texas-dps/locations` and `/texas-dps/locations/[slug]`
 - `/texas-dps/road-test`
 - `/texas-dps/first-time-license`

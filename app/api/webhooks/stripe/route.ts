@@ -1,6 +1,51 @@
 import { NextResponse } from "next/server";
-import { markPaymentSucceeded, savePaymentMethod } from "@/lib/requests";
+import type Stripe from "stripe";
+import {
+  getRequest,
+  getRequestByPaymentIntent,
+  markPaymentSucceeded,
+  markRefunded,
+  savePaymentMethod,
+} from "@/lib/requests";
 import { getStripe, stripeObjectId } from "@/lib/stripe";
+
+function metadataRequestId(metadata: Stripe.Metadata | null | undefined): string {
+  return metadata?.requestId?.trim() ?? "";
+}
+
+function ignoreForeignSite(metadata: Stripe.Metadata | null | undefined): boolean {
+  return Boolean(metadata?.site && metadata.site !== "firstopenslot.com");
+}
+
+async function bookingExists(requestId: string, paymentIntentId: string | null): Promise<boolean> {
+  if (requestId && (await getRequest(requestId))) return true;
+  if (paymentIntentId && (await getRequestByPaymentIntent(paymentIntentId))) return true;
+  return false;
+}
+
+async function persistRefund(input: {
+  requestId: string;
+  paymentIntentId: string | null;
+  refundId: string;
+  refundStatus: string | null;
+  fullyRefunded?: boolean;
+}): Promise<boolean> {
+  const succeeded = input.refundStatus === "succeeded" || input.fullyRefunded === true;
+  const failed = input.refundStatus === "failed" || input.refundStatus === "canceled";
+  const paymentStatus = failed
+    ? "paid"
+    : succeeded
+      ? "refunded"
+      : input.fullyRefunded === false
+        ? "partially_refunded"
+        : "refund_pending";
+  return markRefunded({
+    requestId: input.requestId,
+    paymentIntentId: input.paymentIntentId,
+    refundId: input.refundId,
+    paymentStatus,
+  });
+}
 
 export async function POST(request: Request) {
   const stripe = getStripe();
@@ -25,11 +70,11 @@ export async function POST(request: Request) {
   try {
     if (event.type === "setup_intent.succeeded") {
       const setupIntent = event.data.object;
-      if (setupIntent.metadata?.site && setupIntent.metadata.site !== "firstopenslot.com") {
+      if (ignoreForeignSite(setupIntent.metadata)) {
         return NextResponse.json({ received: true, ignored: true });
       }
       const paymentMethodId = stripeObjectId(setupIntent.payment_method);
-      const requestId = setupIntent.metadata?.requestId?.trim() ?? "";
+      const requestId = metadataRequestId(setupIntent.metadata);
       if (!paymentMethodId) {
         return NextResponse.json({ error: "SetupIntent is missing a payment method." }, { status: 400 });
       }
@@ -41,12 +86,69 @@ export async function POST(request: Request) {
 
     if (event.type === "payment_intent.succeeded") {
       const paymentIntent = event.data.object;
-      if (paymentIntent.metadata?.site && paymentIntent.metadata.site !== "firstopenslot.com") {
+      if (ignoreForeignSite(paymentIntent.metadata)) {
         return NextResponse.json({ received: true, ignored: true });
       }
-      const requestId = paymentIntent.metadata?.requestId?.trim() ?? "";
+      const requestId = metadataRequestId(paymentIntent.metadata);
       const saved = await markPaymentSucceeded(requestId, paymentIntent.id);
       if (!saved && /^FOS-[A-F0-9]{8}$/.test(requestId)) {
+        return NextResponse.json({ error: "Booking request was not found." }, { status: 500 });
+      }
+    }
+
+    if (event.type === "charge.refunded") {
+      const charge = event.data.object;
+      if (ignoreForeignSite(charge.metadata)) {
+        return NextResponse.json({ received: true, ignored: true });
+      }
+      const paymentIntentId = stripeObjectId(charge.payment_intent);
+      const requestId = metadataRequestId(charge.metadata);
+      const refundId =
+        charge.refunds?.data?.[0]?.id ||
+        (paymentIntentId ? `refund-${paymentIntentId}` : `refund-${charge.id}`);
+      if (!(await bookingExists(requestId, paymentIntentId))) {
+        if (/^FOS-[A-F0-9]{8}$/.test(requestId)) {
+          return NextResponse.json({ error: "Booking request was not found." }, { status: 500 });
+        }
+        return NextResponse.json({ received: true, ignored: true });
+      }
+      const saved = await persistRefund({
+        requestId,
+        paymentIntentId,
+        refundId,
+        refundStatus: charge.refunded ? "succeeded" : "pending",
+        fullyRefunded: charge.refunded,
+      });
+      if (!saved) {
+        return NextResponse.json({ error: "Booking request was not found." }, { status: 500 });
+      }
+    }
+
+    if (
+      event.type === "refund.created" ||
+      event.type === "refund.updated" ||
+      event.type === "refund.failed" ||
+      event.type === "charge.refund.updated"
+    ) {
+      const refund = event.data.object as Stripe.Refund;
+      if (ignoreForeignSite(refund.metadata)) {
+        return NextResponse.json({ received: true, ignored: true });
+      }
+      const paymentIntentId = stripeObjectId(refund.payment_intent);
+      const requestId = metadataRequestId(refund.metadata);
+      if (!(await bookingExists(requestId, paymentIntentId))) {
+        if (/^FOS-[A-F0-9]{8}$/.test(requestId)) {
+          return NextResponse.json({ error: "Booking request was not found." }, { status: 500 });
+        }
+        return NextResponse.json({ received: true, ignored: true });
+      }
+      const saved = await persistRefund({
+        requestId,
+        paymentIntentId,
+        refundId: refund.id,
+        refundStatus: event.type === "refund.failed" ? "failed" : refund.status,
+      });
+      if (!saved) {
         return NextResponse.json({ error: "Booking request was not found." }, { status: 500 });
       }
     }
