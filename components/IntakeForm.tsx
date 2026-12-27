@@ -1,14 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import dynamic from "next/dynamic";
 import { metros, officesForMetro } from "@/lib/locations";
 import { DISCLAIMER } from "@/lib/site";
-
-const CardOnFileForm = dynamic(
-  () => import("@/components/CardOnFileForm").then((mod) => mod.CardOnFileForm),
-  { ssr: false },
-);
 
 const TYPES = [
   { id: "road-test", label: "Road test" },
@@ -47,12 +41,12 @@ export function IntakeForm({ initialMetro = "", initialOffice = "", compact = fa
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [done, setDone] = useState<{ reference: string; demoMode: boolean; cardSaved: boolean } | null>(null);
-  const [cardSetup, setCardSetup] = useState<{
+  const [checkoutSetup, setCheckoutSetup] = useState<{
     reference: string;
-    clientSecret: string;
-    publishableKey: string;
-    payToken: string | null;
+    payToken: string;
   } | null>(null);
+  const [textStatus, setTextStatus] = useState("");
+  const [textPending, setTextPending] = useState(false);
   const successRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -115,20 +109,17 @@ export function IntakeForm({ initialMetro = "", initialOffice = "", compact = fa
         error?: string;
         reference?: string;
         demoMode?: boolean;
-        clientSecret?: string | null;
-        publishableKey?: string | null;
+        checkout?: boolean;
         payToken?: string | null;
       };
       if (!response.ok || !data.reference) {
         setError(data.error || "We could not submit the request.");
         return;
       }
-      if (!data.demoMode && data.clientSecret && data.publishableKey) {
-        setCardSetup({
+      if (data.checkout && data.payToken) {
+        setCheckoutSetup({
           reference: data.reference,
-          clientSecret: data.clientSecret,
-          publishableKey: data.publishableKey,
-          payToken: data.payToken ?? null,
+          payToken: data.payToken,
         });
         return;
       }
@@ -140,37 +131,50 @@ export function IntakeForm({ initialMetro = "", initialOffice = "", compact = fa
     }
   }
 
-  if (cardSetup) {
+  if (checkoutSetup) {
+    const checkoutHref = `/pay/${encodeURIComponent(checkoutSetup.reference)}?t=${encodeURIComponent(checkoutSetup.payToken)}`;
     return (
-      <CardOnFileForm
-        clientSecret={cardSetup.clientSecret}
-        publishableKey={cardSetup.publishableKey}
-        reference={cardSetup.reference}
-        onSaved={async (setupIntentId) => {
-          if (cardSetup.payToken) {
-            await fetch(`/api/pay/${encodeURIComponent(cardSetup.reference)}/complete`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ t: cardSetup.payToken, setupIntentId }),
-            }).catch(() => undefined);
-          }
-          setDone({ reference: cardSetup.reference, demoMode: false, cardSaved: true });
-          setCardSetup(null);
-        }}
-        onTextLink={
-          cardSetup.payToken
-            ? async () => {
-                const response = await fetch("/api/requests/send-link", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ requestId: cardSetup.reference, token: cardSetup.payToken }),
-                });
-                const data = (await response.json()) as { error?: string };
-                if (!response.ok) throw new Error(data.error || "Could not send the link.");
-              }
-            : undefined
-        }
-      />
+      <div className="rounded-3xl border border-line bg-paper p-6 shadow-sm">
+        <p className="text-sm font-semibold text-good">Request received</p>
+        <h2 className="mt-2 font-display text-3xl text-navy">Save a payment method</h2>
+        <p className="mt-3 leading-7 text-muted">
+          Reference {checkoutSetup.reference}. Apple Pay, Google Pay, Link, or a card can be saved now.
+          $0 is charged today. The $39 fee is due only after the appointment is confirmed.
+        </p>
+        <a
+          href={checkoutHref}
+          className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-full bg-navy px-5 text-center font-semibold text-paper"
+        >
+          Save payment method with Apple Pay / Link / Card — $0 today
+        </a>
+        <button
+          type="button"
+          disabled={textPending}
+          className="mt-3 inline-flex h-12 w-full items-center justify-center rounded-full border border-line px-5 font-semibold text-navy disabled:opacity-60"
+          onClick={async () => {
+            setTextStatus("");
+            setTextPending(true);
+            try {
+              const response = await fetch("/api/requests/send-link", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ requestId: checkoutSetup.reference, token: checkoutSetup.payToken }),
+              });
+              const data = (await response.json()) as { error?: string };
+              if (!response.ok) throw new Error(data.error || "Could not send the link.");
+              setTextStatus("Check your texts for the payment-method link.");
+            } catch (error) {
+              setTextStatus(error instanceof Error ? error.message : "Could not send the link.");
+            } finally {
+              setTextPending(false);
+            }
+          }}
+        >
+          {textPending ? "Sending…" : "Text me this link to finish on my phone"}
+        </button>
+        {textStatus ? <p className="mt-3 text-sm leading-6 text-muted">{textStatus}</p> : null}
+        <p className="mt-4 text-sm leading-6 text-muted">{DISCLAIMER}</p>
+      </div>
     );
   }
 

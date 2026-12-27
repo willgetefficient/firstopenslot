@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * End-to-end payment-link-from-text test.
+ * End-to-end payment-link-from-text test for the branded Checkout setup flow.
  *
  * Usage:
  *   npm run test:payment-link
@@ -73,6 +73,7 @@ await step("extract signed payment link from PAY SMS reply", async () => {
   payUrl = extractPayUrl(xml);
   token = new URL(payUrl).searchParams.get("t") || "";
   assert(token.length >= 16, "Signed payment token is missing.");
+  assert(!payUrl.includes("checkout.stripe.com"), "SMS must keep the branded firstopenslot.com pay URL.");
 });
 
 await step("tampered token is rejected by the pay API and page", async () => {
@@ -85,8 +86,7 @@ await step("tampered token is rejected by the pay API and page", async () => {
 });
 
 await step("valid SMS payment link returns request metadata", async () => {
-  const page = await fetch(localPayPath(payUrl, base));
-  assert(page.status === 200, `Expected pay page 200, got ${page.status}`);
+  const page = await fetch(localPayPath(payUrl, base), { redirect: "manual" });
   const api = await fetch(`${base}/api/pay/${requestId}?t=${encodeURIComponent(token)}`);
   const data = await api.json();
   assert(api.status === 200, `Expected pay API 200, got ${api.status} ${JSON.stringify(data)}`);
@@ -94,29 +94,55 @@ await step("valid SMS payment link returns request metadata", async () => {
   assert(data.firstName === "Alex", `Unexpected firstName: ${data.firstName}`);
   assert(data.serviceLabel === "Road test", `Unexpected serviceLabel: ${data.serviceLabel}`);
   assert(data.cardStatus === "pending", `Unexpected cardStatus: ${data.cardStatus}`);
-  if (data.clientSecret) {
-    assert(typeof data.clientSecret === "string" && data.clientSecret.length > 0, "clientSecret was empty.");
+  assert(!("clientSecret" in data), "Pay API should not return an embedded Payment Element client secret.");
+
+  if (data.checkout) {
+    assert(
+      page.status === 302 || page.status === 303 || page.status === 307,
+      `Expected Checkout redirect, got ${page.status}`,
+    );
+    const location = page.headers.get("location") || "";
+    assert(location.includes("checkout.stripe.com"), `Checkout redirect missing Stripe URL: ${location}`);
+  } else {
+    const html = await page.text();
+    assert(page.status === 200, `Expected demo pay page 200, got ${page.status}`);
+    assert(/demo mode/i.test(html), "Demo pay page did not render the demo state.");
+    assert(!/PaymentElement|Save your card/.test(html), "Pay page still rendered the embedded card form.");
   }
 });
 
-await step("complete endpoint rejects a bad token and handles incomplete setup", async () => {
-  const bad = await fetch(`${base}/api/pay/${requestId}/complete`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ t: "badtoken", setupIntentId: "seti_test" }),
+await step("canceled Checkout return does not loop and offers a fresh setup", async () => {
+  const page = await fetch(`${base}/pay/${requestId}?t=${encodeURIComponent(token)}&status=canceled`, {
+    redirect: "manual",
   });
-  assert(bad.status === 404, `Expected complete 404 for bad token, got ${bad.status}`);
-
-  const incomplete = await fetch(`${base}/api/pay/${requestId}/complete`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ t: token, setupIntentId: "seti_test" }),
-  });
-  const body = await incomplete.json();
+  const html = await page.text();
+  assert(page.status === 200, `Expected canceled pay page 200, got ${page.status}`);
+  assert(/nothing was charged/i.test(html), "Canceled page did not say nothing was charged.");
   assert(
-    incomplete.status === 409 || incomplete.status === 400,
-    `Expected clean incomplete completion, got ${incomplete.status} ${JSON.stringify(body)}`,
+    html.includes("Continue with Apple Pay, Link, or Card"),
+    "Canceled page is missing the continue button.",
   );
+});
+
+await step("checkout endpoint rejects a bad token and handles demo setup", async () => {
+  const bad = await fetch(`${base}/api/pay/${requestId}/checkout?t=badtoken`, {
+    headers: { Accept: "application/json" },
+  });
+  assert(bad.status === 404, `Expected checkout 404 for bad token, got ${bad.status}`);
+
+  const checkout = await fetch(`${base}/api/pay/${requestId}/checkout?t=${encodeURIComponent(token)}`, {
+    headers: { Accept: "application/json" },
+    redirect: "manual",
+  });
+  const body = await checkout.json().catch(() => ({}));
+  if (checkout.status === 200) {
+    assert(typeof body.url === "string" && body.url.includes("checkout.stripe.com"), `Checkout URL missing: ${JSON.stringify(body)}`);
+  } else {
+    assert(
+      checkout.status === 503 && body.demo === true,
+      `Expected demo checkout 503, got ${checkout.status} ${JSON.stringify(body)}`,
+    );
+  }
 });
 
 await step("already-saved confirmation state", async () => {
@@ -134,7 +160,7 @@ await step("already-saved confirmation state", async () => {
   assert(api.status === 200, `Expected saved pay API 200, got ${api.status}`);
   assert(data.saved === true && data.cardStatus === "saved", `Expected saved card state, got ${JSON.stringify(data)}`);
 
-  const page = await fetch(localPayPath(payUrl, base));
+  const page = await fetch(localPayPath(payUrl, base), { redirect: "manual" });
   const html = await page.text();
   assert(page.status === 200, `Expected saved pay page 200, got ${page.status}`);
   assert(html.includes("Card already saved"), "Pay page did not render the already-saved confirmation.");

@@ -7,7 +7,8 @@ import {
   markRefunded,
   savePaymentMethod,
 } from "@/lib/requests";
-import { getStripe, stripeObjectId } from "@/lib/stripe";
+import { getStripe, retrieveSetupCheckoutSession, stripeObjectId } from "@/lib/stripe";
+import { savePaymentMethodFromCheckoutSession } from "@/lib/pay-session";
 
 function metadataRequestId(metadata: Stripe.Metadata | null | undefined): string {
   return metadata?.requestId?.trim() ?? "";
@@ -68,6 +69,24 @@ export async function POST(request: Request) {
   }
 
   try {
+    if (event.type === "checkout.session.completed") {
+      const session = event.data.object;
+      if (session.mode === "setup") {
+        if (ignoreForeignSite(session.metadata)) {
+          return NextResponse.json({ received: true, ignored: true });
+        }
+        const expanded =
+          typeof session.setup_intent === "object" && session.setup_intent
+            ? session
+            : ((await retrieveSetupCheckoutSession(session.id)) ?? session);
+        const saved = await savePaymentMethodFromCheckoutSession(expanded);
+        const requestId = metadataRequestId(session.metadata);
+        if (!saved && /^FOS-[A-F0-9]{8}$/.test(requestId)) {
+          return NextResponse.json({ error: "Could not record the saved payment method." }, { status: 500 });
+        }
+      }
+    }
+
     if (event.type === "setup_intent.succeeded") {
       const setupIntent = event.data.object;
       if (ignoreForeignSite(setupIntent.metadata)) {

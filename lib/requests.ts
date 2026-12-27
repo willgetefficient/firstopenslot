@@ -16,6 +16,7 @@ export type StoredRequest = {
 
 type MemoryRequest = StoredRequest & {
   phone: string;
+  email: string;
   full_name: string;
   appointment_type: string;
   metro_slug: string;
@@ -26,6 +27,7 @@ type MemoryRequest = StoredRequest & {
 
 export type PayRequest = StoredRequest & {
   full_name: string;
+  email: string;
   appointment_type: string;
   metro_slug: string;
   office_slugs: string[] | string;
@@ -70,6 +72,7 @@ export async function insertRequest(
     payment_status: "unpaid",
     card_status: "pending",
     phone,
+    email: input.email.toLowerCase(),
     full_name: input.fullName,
     appointment_type: input.appointmentType,
     metro_slug: input.metroSlug,
@@ -143,7 +146,7 @@ export async function getPayRequest(id: string): Promise<PayRequest | null> {
 
   try {
     const rows = await sql<PayRequest>(
-      `select ${REQUEST_COLUMNS}, full_name, appointment_type, metro_slug, office_slugs
+      `select ${REQUEST_COLUMNS}, full_name, email, appointment_type, metro_slug, office_slugs
        from booking_requests where id = $1`,
       [id],
     );
@@ -152,6 +155,15 @@ export async function getPayRequest(id: string): Promise<PayRequest | null> {
     if (!isCloudflareWorker()) throw error;
     return null;
   }
+}
+
+export async function saveStripeCustomerId(id: string, customerId: string): Promise<void> {
+  const cached = demoStore().get(id);
+  if (cached) {
+    demoStore().set(id, { ...cached, stripe_customer_id: customerId });
+    return;
+  }
+  await sql(`update booking_requests set stripe_customer_id = $2 where id = $1`, [id, customerId]);
 }
 
 export async function updateSetupIntentId(id: string, setupIntentId: string): Promise<void> {
@@ -233,6 +245,7 @@ export async function savePaymentMethod(
   const rows = await sql<{ id: string }>(
     `update booking_requests
      set stripe_payment_method_id = $1,
+         stripe_setup_intent_id = $3,
          card_status = 'saved'
      where id = $2 or stripe_setup_intent_id = $3
      returning id`,

@@ -1,7 +1,7 @@
 import Stripe from "stripe";
 import { BRAND, FEE_CENTS } from "@/lib/site";
 
-const STRIPE_SITE_METADATA = {
+export const STRIPE_SITE_METADATA = {
   site: "firstopenslot.com",
   brand: BRAND,
   vertical: "texas-dps",
@@ -28,11 +28,19 @@ export function getStripe(): Stripe | null {
   return new Stripe(key);
 }
 
-export async function createCardHoldSetup(input: {
+function checkoutIntegrationIdentifier(): string {
+  const letters = "abcdefghijklmnopqrstuvwxyz";
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  const suffix = Array.from(bytes, (byte) => letters[byte % letters.length]).join("");
+  return `fos_setup_${suffix}`;
+}
+
+export async function createStripeCustomer(input: {
   requestId: string;
   email: string;
   name: string;
-}): Promise<{ customerId: string; setupIntentId: string; clientSecret: string } | null> {
+}): Promise<string | null> {
   const stripe = getStripe();
   if (!stripe) return null;
 
@@ -41,23 +49,54 @@ export async function createCardHoldSetup(input: {
     name: input.name,
     metadata: { ...STRIPE_SITE_METADATA, requestId: input.requestId },
   });
+  return customer.id;
+}
 
-  // Save the card now. Charge the $39 fee only after the appointment is confirmed.
-  const setupIntent = await stripe.setupIntents.create({
-    customer: customer.id,
-    usage: "off_session",
-    metadata: { ...STRIPE_SITE_METADATA, requestId: input.requestId, feeCents: String(FEE_CENTS) },
-  });
-
-  if (!setupIntent.client_secret) {
-    throw new Error("Stripe did not return a SetupIntent client secret.");
+export async function createSetupCheckoutSession(input: {
+  customerId: string;
+  requestId: string;
+  token: string;
+  origin: string;
+}): Promise<{ sessionId: string; url: string }> {
+  const stripe = getStripe();
+  if (!stripe) {
+    throw new Error("Stripe is not configured.");
   }
 
-  return {
-    customerId: customer.id,
-    setupIntentId: setupIntent.id,
-    clientSecret: setupIntent.client_secret,
+  const origin = input.origin.replace(/\/$/, "");
+  const token = encodeURIComponent(input.token);
+  const metadata = {
+    ...STRIPE_SITE_METADATA,
+    requestId: input.requestId,
+    feeCents: String(FEE_CENTS),
   };
+
+  // Hosted Checkout in setup mode. Omit payment_method_types so Card, Apple Pay,
+  // Google Pay, and Link appear from the Stripe account settings.
+  const session = await stripe.checkout.sessions.create({
+    mode: "setup",
+    currency: "usd",
+    customer: input.customerId,
+    success_url: `${origin}/pay/${input.requestId}?t=${token}&status=saved&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${origin}/pay/${input.requestId}?t=${token}&status=canceled`,
+    metadata,
+    setup_intent_data: {
+      metadata,
+    },
+    integration_identifier: checkoutIntegrationIdentifier(),
+  });
+
+  if (!session.url) {
+    throw new Error("Stripe did not return a Checkout Session URL.");
+  }
+
+  return { sessionId: session.id, url: session.url };
+}
+
+export async function retrieveSetupCheckoutSession(sessionId: string) {
+  const stripe = getStripe();
+  if (!stripe) return null;
+  return stripe.checkout.sessions.retrieve(sessionId, { expand: ["setup_intent"] });
 }
 
 export async function chargeConfirmedAppointment(input: {
@@ -141,23 +180,6 @@ export async function retrieveSetupIntent(setupIntentId: string) {
   const stripe = getStripe();
   if (!stripe) return null;
   return stripe.setupIntents.retrieve(setupIntentId);
-}
-
-export async function createSetupIntentForCustomer(input: {
-  customerId: string;
-  requestId: string;
-}): Promise<{ setupIntentId: string; clientSecret: string }> {
-  const stripe = getStripe();
-  if (!stripe) throw new Error("Stripe is not configured.");
-  const setupIntent = await stripe.setupIntents.create({
-    customer: input.customerId,
-    usage: "off_session",
-    metadata: { ...STRIPE_SITE_METADATA, requestId: input.requestId, feeCents: String(FEE_CENTS) },
-  });
-  if (!setupIntent.client_secret) {
-    throw new Error("Stripe did not return a SetupIntent client secret.");
-  }
-  return { setupIntentId: setupIntent.id, clientSecret: setupIntent.client_secret };
 }
 
 export async function paymentMethodFromSetupIntent(setupIntentId: string): Promise<string | null> {

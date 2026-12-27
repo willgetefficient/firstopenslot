@@ -62,6 +62,17 @@ export function payLinkOrigin(request?: Request): string {
   return CANONICAL_ORIGIN;
 }
 
+export function originFromHeaders(headerStore: { get(name: string): string | null }): string {
+  const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.trim() || process.env.SITE_URL?.trim();
+  if (fromEnv) return fromEnv.replace(/\/$/, "");
+  const host = headerStore.get("x-forwarded-host")?.split(",")[0]?.trim() || headerStore.get("host")?.trim();
+  const proto = headerStore.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https";
+  if (host && (host.startsWith("localhost") || host.startsWith("127.0.0.1"))) {
+    return `${proto}://${host}`;
+  }
+  return CANONICAL_ORIGIN;
+}
+
 export async function buildPayUrl(requestId: string, request?: Request): Promise<string | null> {
   const token = await signPayToken(requestId);
   if (!token) return null;

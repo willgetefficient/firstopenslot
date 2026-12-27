@@ -69,7 +69,7 @@ Names only. Do not commit secret values.
 | `ALLOW_UNSIGNED_TWILIO_TEST` | Local-only escape hatch for unsigned webhook tests on localhost |
 | `CONCIERGE_OPS_TOKEN` | Bearer token for ops confirm, payment-link, SMS, and refund routes |
 
-Card hold flow: `POST /api/requests` creates a Stripe customer and SetupIntent when `STRIPE_SECRET_KEY` is set, then texts a signed `https://firstopenslot.com/pay/FOS-…?t=…` link. The customer can finish saving the card on `/pay/[requestId]`, on `/texas-dps/book`, or by texting `PAY`. The $39 PaymentIntent is created only from the ops confirmation route, after the appointment is confirmed.
+Card hold flow: `POST /api/requests` creates a Stripe customer when `STRIPE_SECRET_KEY` is set, then texts a signed `https://firstopenslot.com/pay/FOS-…?t=…` link. Opening that branded link starts a Stripe Checkout Session in `mode: "setup"` so the customer can save Apple Pay, Google Pay, Link, or a card with $0 charged today. `/texas-dps/book` offers the same Checkout setup CTA after intake. The $39 PaymentIntent is created only from the ops confirmation route, after the appointment is confirmed.
 
 Inbound texts can ask for `PAY`/`LINK`, `STATUS`, or `HELP`, or send a 4–8 digit DPS verification code. Ops can send a follow-up with `POST /api/ops/sms` and read the thread with `GET /api/ops/sms?requestId=FOS-…`. Ops can refund a charged booking with `POST /api/ops/refund`. Apply `migrations/d1/004_stripe_refund.sql` to production D1 `firstopenslot-db` before deploying refund handling. Local Postgres/PGlite uses `migrations/004_stripe_refund.sql`.
 
@@ -78,7 +78,8 @@ Inbound texts can ask for `PAY`/`LINK`, `STATUS`, or `HELP`, or send a 4–8 dig
 - `/` First Open Slot umbrella home
 - `/texas-dps` Texas DPS pillar hub
 - `/texas-dps/book` intake
-- `/pay/[requestId]` signed mobile card-save link
+- `/pay/[requestId]` signed mobile card-save link that opens Stripe Checkout setup
+- `GET/POST /api/pay/[requestId]/checkout` starts a fresh Checkout setup session
 - `POST /api/ops/refund` Bearer-protected refund for a charged booking
 - `/texas-dps/locations` and `/texas-dps/locations/[slug]`
 - `/texas-dps/road-test`

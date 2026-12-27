@@ -3,7 +3,7 @@ import { insertRequest, newRequestId } from "@/lib/requests";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import { canonicalPayUrl, signPayToken } from "@/lib/pay-link";
 import { intakeReceivedMessage, sendSms, twilioConfigured } from "@/lib/sms";
-import { createCardHoldSetup, stripeConfigured } from "@/lib/stripe";
+import { createStripeCustomer, stripeConfigured } from "@/lib/stripe";
 import { normalizePhone, requestSchema } from "@/lib/validation";
 
 export async function POST(request: Request) {
@@ -33,15 +33,15 @@ export async function POST(request: Request) {
   const id = newRequestId();
   const demoMode = !stripeConfigured() || !twilioConfigured();
 
-  let setup: { customerId: string; setupIntentId: string; clientSecret: string } | null = null;
+  let customerId: string | null = null;
   try {
-    setup = await createCardHoldSetup({
+    customerId = await createStripeCustomer({
       requestId: id,
       email: parsed.data.email,
       name: parsed.data.fullName,
     });
   } catch (error) {
-    console.error("[stripe] setup intent failed", error instanceof Error ? error.message : "unknown");
+    console.error("[stripe] customer create failed", error instanceof Error ? error.message : "unknown");
     return NextResponse.json(
       { error: "Card setup is unavailable right now. Submit again in a moment, or try later." },
       { status: 502 },
@@ -52,8 +52,7 @@ export async function POST(request: Request) {
     await insertRequest(parsed.data, {
       id,
       demoMode,
-      stripeCustomerId: setup?.customerId,
-      stripeSetupIntentId: setup?.setupIntentId,
+      stripeCustomerId: customerId,
     });
   } catch (error) {
     console.error("[requests] persist failed", error instanceof Error ? error.message : "unknown");
@@ -78,8 +77,7 @@ export async function POST(request: Request) {
     sms,
     payOnConfirmation: true,
     fee: 39,
-    clientSecret: setup?.clientSecret ?? null,
-    publishableKey: process.env.STRIPE_PUBLISHABLE_KEY?.trim() || null,
+    checkout: Boolean(customerId && payToken),
     payToken,
     payUrl,
   });
