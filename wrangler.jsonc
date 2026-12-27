@@ -1,0 +1,47 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "firstopenslot",
+  "account_id": "c80063ecf2064db2ca65adc3c12c4f3c",
+  "main": "vinext/server/fetch-handler",
+  "compatibility_date": "2026-12-26",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "dist/client",
+    "html_handling": "none",
+    "not_found_handling": "none",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/*",
+      "!/_next/static/*",
+      "!/*/_next/static/*"
+    ]
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.01
+    }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "firstopenslot-db",
+      "database_id": "7b3af402-01b9-4989-986b-f6e79c8d951f"
+    }
+  ],
+  "routes": [
+    {
+      "pattern": "firstopenslot.com",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.firstopenslot.com",
+      "custom_domain": true
+    }
+  ]
+}

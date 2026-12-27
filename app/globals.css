@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+:root {
+  --navy: #10233f;
+  --navy-deep: #0b1a30;
+  --ink: #1c2838;
+  --muted: #5c6b7e;
+  --cream: #f6f1e7;
+  --paper: #fffdf8;
+  --gold: #7a5b22;
+  --gold-soft: #f3e6c8;
+  --line: #e4dccb;
+  --good: #1f6b4a;
+}
+
+@theme inline {
+  --color-navy: var(--navy);
+  --color-navy-deep: var(--navy-deep);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-cream: var(--cream);
+  --color-paper: var(--paper);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-line: var(--line);
+  --color-good: var(--good);
+  --font-sans: var(--font-source);
+  --font-display: var(--font-fraunces);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--font-source), "Source Sans 3", sans-serif;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-fraunces), Georgia, serif;
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
