@@ -1,26 +1,26 @@
 # First Open Slot
 
-Independent SMS concierge for hard-to-get appointments. The live vertical is Texas DPS road tests, first-time driver licenses, teen permits, and out-of-state transfers. Not affiliated with the Texas Department of Public Safety.
+Independent SMS concierge for hard-to-get appointments. Live verticals: Texas DPS, Global Entry and NEXUS interviews, Florida DHSMV road tests and REAL ID, and New Jersey MVC road tests and REAL ID. Not affiliated with Texas DPS, CBP, DHS, FLHSMV, county tax collectors, or NJMVC.
 
 Canonical site: [https://firstopenslot.com](https://firstopenslot.com)
 
-Customers submit offices and dates. The service watches for cancellations, texts the customer, and books the appointment in the customer’s name after they relay the DPS one-time verification code. The fee is $39, due only after the appointment is confirmed.
+Customers submit locations and dates. The service watches for cancellations, texts the customer, and books the appointment in the customer’s name after they relay the one-time verification code. The fee is $39, due only after the appointment is confirmed.
 
 ## Architecture
 
 - **Cloudflare Worker** (`firstopenslot`) serves the Next.js app through vinext.
 - **D1** (`firstopenslot-db`) stores `booking_requests` and the back-and-forth `sms_messages` thread.
-- **Stripe** SetupIntent + Payment Element saves a card. The $39 fee is charged only after an appointment is confirmed.
+- **Stripe** Checkout in `mode: "setup"` saves a card with $0 charged today. The $39 fee is charged only after an appointment is confirmed.
 - **Twilio** sends outbound texts and posts inbound replies to `POST /api/webhooks/twilio`.
 - Signed card-save links stay on `https://firstopenslot.com/pay/FOS-…?t=…`.
 
 ## Repository structure
 
 - `app/` — pages and API routes, including `/pay/[requestId]`, `/api/webhooks/twilio`, and `/api/ops/sms`
-- `components/` — intake form, Payment Element, and pay-link UI
+- `components/` — intake form, vertical hub/booking pages, and pay-link UI
 - `lib/` — D1/Postgres access, Stripe, Twilio, signed pay links, and SMS thread logging
 - `migrations/` — SQL for local Postgres/PGlite
-- `scripts/` — migrations plus SMS and payment-link end-to-end tests
+- `scripts/` — migrations plus SMS, payment-link, payment-fix, and vertical end-to-end tests
 - `wrangler.jsonc` — Worker name, D1 binding, and `firstopenslot.com` routes
 
 ## Run locally
