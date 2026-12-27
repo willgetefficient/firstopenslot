@@ -6,7 +6,7 @@ export const FEE_CENTS = 3900;
 export const TAGLINE = "SMS concierge for hard-to-get appointments";
 
 export const DISCLAIMER =
-  "First Open Slot is an independent appointment concierge. We are not affiliated with, endorsed by, or operated by the Texas Department of Public Safety or any government agency.";
+  "First Open Slot is an independent appointment concierge. We are not affiliated with, endorsed by, or operated by the Texas Department of Public Safety, U.S. Customs and Border Protection, the Department of Homeland Security, FLHSMV, county tax collectors, the New Jersey Motor Vehicle Commission, or any government agency.";
 
 export const SMS_PROMISE =
   "We communicate by SMS text. Reply with the one-time verification code when a slot opens. We book the appointment in your name.";
@@ -21,6 +21,12 @@ export const PATHS = {
   firstTime: "/texas-dps/first-time-license",
   guides: "/texas-dps/guides",
   guide: (slug: string) => `/texas-dps/guides/${slug}`,
+  globalEntry: "/global-entry",
+  globalEntryBook: "/global-entry/book",
+  florida: "/florida-dhsmv",
+  floridaBook: "/florida-dhsmv/book",
+  newJersey: "/new-jersey-mvc",
+  newJerseyBook: "/new-jersey-mvc/book",
 } as const;
 
 export function siteUrl(): string {
@@ -31,7 +37,7 @@ export function siteUrl(): string {
 
 export const NAV = [
   { href: PATHS.texas, label: "Texas DPS" },
-  { href: PATHS.roadTest, label: "Road tests" },
-  { href: PATHS.locations, label: "Locations" },
-  { href: PATHS.guides, label: "Guides" },
+  { href: PATHS.globalEntry, label: "Global Entry" },
+  { href: PATHS.florida, label: "Florida DHSMV" },
+  { href: PATHS.newJersey, label: "New Jersey MVC" },
 ] as const;

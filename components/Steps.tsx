@@ -1,15 +1,15 @@
 const STEPS = [
   {
-    title: "Pick offices and dates",
-    body: "Tell us the appointment type, up to three Texas DPS offices, and the date window that works.",
+    title: "Pick locations and dates",
+    body: "Tell us the appointment type, up to three offices or enrollment centers, and the date window that works.",
   },
   {
     title: "We watch and text you",
     body: "We monitor cancellations and send an SMS when a matching slot opens. No daily refreshing required.",
   },
   {
-    title: "Reply with the DPS code",
-    body: "Text back the quick DPS one-time verification code. We lock the appointment in your name.",
+    title: "Reply with the verification code",
+    body: "Text back the one-time verification code. We lock the appointment in your name.",
   },
   {
     title: "Pay $39 only if confirmed",

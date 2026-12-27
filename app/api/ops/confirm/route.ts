@@ -9,6 +9,7 @@ import {
 } from "@/lib/stripe";
 import { appointmentConfirmedMessage, sendSms } from "@/lib/sms";
 import { opsAuthorized, opsConfigured } from "@/lib/ops-auth";
+import { verticalFromAppointmentType } from "@/lib/verticals";
 
 export async function POST(request: Request) {
   if (!opsConfigured()) {
@@ -67,6 +68,7 @@ export async function POST(request: Request) {
       customerId: existing.stripe_customer_id,
       paymentMethodId,
       requestId,
+      vertical: verticalFromAppointmentType(existing.appointment_type).id,
     });
   }
 
@@ -76,7 +78,10 @@ export async function POST(request: Request) {
   if (phone) {
     await sendSms(
       phone,
-      appointmentConfirmedMessage(Boolean(paymentIntentId)),
+      appointmentConfirmedMessage(
+        Boolean(paymentIntentId),
+        verticalFromAppointmentType(existing.appointment_type).appointmentNoun,
+      ),
       requestId,
     ).catch(() => undefined);
   }

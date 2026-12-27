@@ -1,5 +1,13 @@
 import { z } from "zod";
 import { getMetro, getOffice, metros } from "@/lib/locations";
+import {
+  VERTICAL_IDS,
+  getVertical,
+  getVerticalMetro,
+  isVerticalId,
+  verticalFromAppointmentType,
+  type VerticalId,
+} from "@/lib/verticals";
 
 export const appointmentTypes = [
   "road-test",
@@ -10,12 +18,20 @@ export const appointmentTypes = [
 
 export const timeOfDayOptions = ["morning", "afternoon", "any", "asap-day-of"] as const;
 
-const metroSlugs = metros.map((metro) => metro.slug);
+const texasMetroSlugs = metros.map((metro) => metro.slug);
+
+function resolveVertical(vertical: string | undefined, appointmentType: string): VerticalId {
+  if (vertical && isVerticalId(vertical)) return vertical;
+  const inferred = verticalFromAppointmentType(appointmentType);
+  if (inferred.id !== "texas-dps") return inferred.id;
+  return "texas-dps";
+}
 
 export const requestSchema = z
   .object({
-    appointmentType: z.enum(appointmentTypes),
-    metroSlug: z.string().refine((slug) => metroSlugs.includes(slug), "Choose a Texas metro."),
+    vertical: z.enum(VERTICAL_IDS).optional(),
+    appointmentType: z.string().trim().min(1, "Choose an appointment type."),
+    metroSlug: z.string().trim().min(1, "Choose a location."),
     officeSlugs: z.array(z.string()).min(1, "Choose at least one office.").max(3, "Choose up to 3 offices."),
     dateStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a start date."),
     dateEnd: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter an end date."),
@@ -40,34 +56,92 @@ export const requestSchema = z
       });
     }
 
-    const metro = getMetro(value.metroSlug);
-    if (!metro) return;
+    const verticalId = resolveVertical(value.vertical, value.appointmentType);
+    const vertical = getVertical(verticalId);
 
-    for (const slug of value.officeSlugs) {
-      if (value.metroSlug === "el-paso" && slug === "el-paso-any") continue;
-      const office = getOffice(slug);
-      if (!office) {
+    if (value.vertical && value.vertical !== verticalFromAppointmentType(value.appointmentType).id) {
+      const typeBelongs = vertical.appointmentTypes.some((type) => type.id === value.appointmentType);
+      if (!typeBelongs) {
         ctx.addIssue({
           code: "custom",
-          path: ["officeSlugs"],
-          message: "One of the selected offices is not recognized.",
-        });
-        continue;
-      }
-      const allowed =
-        metro.officeSlugs.includes(slug) ||
-        office.metroSlug === value.metroSlug ||
-        (value.metroSlug === "arlington" && metro.officeSlugs.includes(slug)) ||
-        (value.metroSlug === "round-rock" && metro.officeSlugs.includes(slug));
-      if (!allowed) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["officeSlugs"],
-          message: "Choose offices that match the selected metro.",
+          path: ["appointmentType"],
+          message: "Choose an appointment type for this service.",
         });
       }
     }
-  });
+
+    if (!vertical.appointmentTypes.some((type) => type.id === value.appointmentType)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["appointmentType"],
+        message: "Choose an appointment type for this service.",
+      });
+    }
+
+    if (verticalId === "texas-dps") {
+      if (!texasMetroSlugs.includes(value.metroSlug)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["metroSlug"],
+          message: "Choose a Texas metro.",
+        });
+        return;
+      }
+
+      const metro = getMetro(value.metroSlug);
+      if (!metro) return;
+
+      for (const slug of value.officeSlugs) {
+        if (value.metroSlug === "el-paso" && slug === "el-paso-any") continue;
+        const office = getOffice(slug);
+        if (!office) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["officeSlugs"],
+            message: "One of the selected offices is not recognized.",
+          });
+          continue;
+        }
+        const allowed =
+          metro.officeSlugs.includes(slug) ||
+          office.metroSlug === value.metroSlug ||
+          (value.metroSlug === "arlington" && metro.officeSlugs.includes(slug)) ||
+          (value.metroSlug === "round-rock" && metro.officeSlugs.includes(slug));
+        if (!allowed) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["officeSlugs"],
+            message: "Choose offices that match the selected metro.",
+          });
+        }
+      }
+      return;
+    }
+
+    const metro = getVerticalMetro(verticalId, value.metroSlug);
+    if (!metro) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["metroSlug"],
+        message: "Choose a location for this service.",
+      });
+      return;
+    }
+
+    for (const slug of value.officeSlugs) {
+      if (!metro.offices.some((office) => office.slug === slug)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["officeSlugs"],
+          message: "Choose offices that match the selected location.",
+        });
+      }
+    }
+  })
+  .transform((value) => ({
+    ...value,
+    vertical: resolveVertical(value.vertical, value.appointmentType),
+  }));
 
 export type BookingRequestInput = z.infer<typeof requestSchema>;
 

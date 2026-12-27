@@ -23,7 +23,7 @@ export default function PrivacyPage() {
         <h2 className="font-display text-2xl text-navy">SMS</h2>
         <p>
           We communicate by text. If you opt in, we send booking updates and messages needed to
-          relay a DPS one-time verification code. Message frequency varies. Message and data rates
+          relay a one-time verification code. Message frequency varies. Message and data rates
           may apply. Reply STOP to opt out and HELP for help. Consent is not a condition of purchase
           of any government service. We do not sell mobile numbers or share them with third parties
           for their marketing.
@@ -31,7 +31,7 @@ export default function PrivacyPage() {
         <h2 className="font-display text-2xl text-navy">What we do not collect on the public form</h2>
         <p>
           The public form does not ask for Social Security digits, driver license numbers, or
-          payment card numbers. If a booking requires additional DPS details, we request them
+          payment card numbers. If a booking requires additional official details, we request them
           securely only when we are ready to book. Card details, when Stripe is enabled, are handled
           by Stripe.
         </p>

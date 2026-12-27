@@ -1,5 +1,10 @@
-import { getMetro, getOffice } from "@/lib/locations";
 import { REQUEST_ID_PATTERN, verifyPayToken } from "@/lib/pay-link";
+import {
+  appointmentTypeLabel,
+  getVerticalMetro,
+  getVerticalOffice,
+  verticalFromAppointmentType,
+} from "@/lib/verticals";
 import {
   getPayRequest,
   savePaymentMethod,
@@ -16,13 +21,6 @@ import {
   stripeObjectId,
 } from "@/lib/stripe";
 import type Stripe from "stripe";
-
-const SERVICE_LABELS: Record<string, string> = {
-  "road-test": "Road test",
-  "first-time-license": "First-time driver license",
-  "teen-permit": "Teen permit",
-  "out-of-state-transfer": "Out-of-state transfer",
-};
 
 export type PaySession =
   | { ok: false; status: number; error: string }
@@ -62,11 +60,12 @@ function firstName(fullName: string): string {
 }
 
 function placeLabel(row: PayRequest): string {
+  const vertical = verticalFromAppointmentType(row.appointment_type);
   const offices = officeSlugs(row.office_slugs)
-    .map((slug) => getOffice(slug)?.shortName || (slug === "el-paso-any" ? "Any El Paso DPS office" : ""))
+    .map((slug) => getVerticalOffice(vertical.id, slug)?.shortName || "")
     .filter(Boolean);
   if (offices.length > 0) return offices.join(", ");
-  return getMetro(row.metro_slug)?.name || "Texas DPS";
+  return getVerticalMetro(vertical.id, row.metro_slug)?.name || vertical.name;
 }
 
 function alreadySettled(row: PayRequest): boolean {
@@ -82,7 +81,7 @@ function summaryFor(requestId: string, row: PayRequest) {
   return {
     requestId,
     firstName: firstName(row.full_name),
-    serviceLabel: SERVICE_LABELS[row.appointment_type] || "Texas DPS appointment",
+    serviceLabel: appointmentTypeLabel(row.appointment_type),
     place: placeLabel(row),
     cardStatus: row.card_status || "pending",
   };
@@ -163,6 +162,7 @@ export async function startSetupCheckout(
       requestId,
       email: loaded.row.email,
       name: loaded.row.full_name,
+      vertical: verticalFromAppointmentType(loaded.row.appointment_type).id,
     });
     if (!customerId) {
       return { ok: false, status: 503, error: "Card setup is not available right now." };
@@ -176,6 +176,7 @@ export async function startSetupCheckout(
       requestId,
       token,
       origin,
+      vertical: verticalFromAppointmentType(loaded.row.appointment_type).id,
     });
     return { ok: true, saved: false, demo: false, requestId, url: session.url };
   } catch (error) {

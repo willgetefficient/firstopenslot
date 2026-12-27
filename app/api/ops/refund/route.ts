@@ -3,6 +3,7 @@ import { opsAuthorized, opsConfigured } from "@/lib/ops-auth";
 import { REQUEST_ID_PATTERN } from "@/lib/pay-link";
 import { getRequest, markRefunded } from "@/lib/requests";
 import { refundConfirmedAppointment, stripeConfigured } from "@/lib/stripe";
+import { verticalFromAppointmentType } from "@/lib/verticals";
 
 export async function POST(request: Request) {
   if (!opsConfigured()) {
@@ -53,6 +54,7 @@ export async function POST(request: Request) {
     const refund = await refundConfirmedAppointment({
       paymentIntentId: existing.stripe_payment_intent_id,
       requestId,
+      vertical: verticalFromAppointmentType(existing.appointment_type).id,
     });
     const paymentStatus = refund.status === "succeeded" ? "refunded" : "refund_pending";
     const saved = await markRefunded({

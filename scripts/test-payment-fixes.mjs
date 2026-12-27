@@ -42,6 +42,10 @@ await step("statement descriptor suffix fits Stripe's 22-character combined limi
   assert(!stripe.includes("FIRSTOPENSLOT"), "Old truncated suffix FIRSTOPENSLOT is still present.");
   assert(combined.length <= 22, `Combined descriptor ${combined} is ${combined.length} characters.`);
   assert(combined === "FIRST OPEN* TX DPS", `Unexpected combined descriptor: ${combined}`);
+  for (const suffix of ["GLOBAL ENT", "FL DHSMV", "NJ MVC"]) {
+    assert(stripe.includes(`"${suffix}"`), `Missing statement suffix ${suffix}.`);
+    assert(`FIRST OPEN* ${suffix}`.length <= 22, `Combined descriptor for ${suffix} exceeds 22 characters.`);
+  }
 });
 
 await step("off-session $39 charge sends a deterministic Idempotency-Key", async () => {
@@ -86,7 +90,8 @@ await step("confirmation SMS says the $39 fee was charged after a successful cha
   assert(sms.includes("The $39 concierge fee has not been charged yet."), "Uncharged SMS copy is missing.");
   assert(!sms.includes("The $39 concierge fee is due now."), "Old due-now SMS copy is still present.");
   assert(!confirm.includes("The $39 concierge fee is due now."), "Confirm route still uses due-now SMS copy.");
-  assert(confirm.includes("appointmentConfirmedMessage(Boolean(paymentIntentId))"), "Confirm route does not choose SMS copy from charge result.");
+  assert(confirm.includes("appointmentConfirmedMessage("), "Confirm route does not choose SMS copy from charge result.");
+  assert(confirm.includes("Boolean(paymentIntentId)"), "Confirm route does not choose SMS copy from charge result.");
 });
 
 const base = baseUrl();

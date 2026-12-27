@@ -3,6 +3,7 @@ import { logSmsMessage } from "@/lib/sms-messages";
 import { canonicalPayUrl } from "@/lib/pay-link";
 import { getLatestRequestByPhone, saveVerificationCode } from "@/lib/requests";
 import { normalizePhone } from "@/lib/validation";
+import { verticalFromAppointmentType } from "@/lib/verticals";
 
 export type SmsSendResult = {
   status: "sent" | "demo";
@@ -77,18 +78,18 @@ export async function sendSms(
   return { status: "sent", sid: messageSid };
 }
 
-export function appointmentConfirmedMessage(charged: boolean): string {
+export function appointmentConfirmedMessage(charged: boolean, appointmentNoun = "DPS appointment"): string {
   if (charged) {
-    return `${BRAND}: Your DPS appointment is confirmed. The $39 concierge fee has been charged. Reply STOP to opt out.`;
+    return `${BRAND}: Your ${appointmentNoun} is confirmed. The $39 concierge fee has been charged. Reply STOP to opt out.`;
   }
-  return `${BRAND}: Your DPS appointment is confirmed. The $39 concierge fee has not been charged yet. Reply STOP to opt out.`;
+  return `${BRAND}: Your ${appointmentNoun} is confirmed. The $39 concierge fee has not been charged yet. Reply STOP to opt out.`;
 }
 
 export function intakeReceivedMessage(reference: string, payUrl?: string | null): string {
   if (payUrl) {
     return `${BRAND}: Request ${reference} received! Finish saving your card ($0 today, $39 only when booked): ${payUrl}`;
   }
-  return `${BRAND}: We received request ${reference}. We will text this number when a DPS slot opens. Reply STOP to opt out. We are not Texas DPS.`;
+  return `${BRAND}: We received request ${reference}. We will text this number when a matching slot opens. Reply STOP to opt out. We are an independent concierge, not a government agency.`;
 }
 
 function otpCode(body: string): string | null {
@@ -132,7 +133,8 @@ export async function inboundSmsReply(input: {
   } else if (command === "STATUS") {
     reply = `${BRAND}: Request ${request.id} is ${request.status}. Card status: ${request.card_status || "pending"}.`;
   } else if (command === "HELP") {
-    reply = `${BRAND}: Text PAY for your card link or STATUS for an update. Reply with your DPS verification code when a slot opens. Support: ${SUPPORT_EMAIL}. We are not Texas DPS.`;
+    const vertical = verticalFromAppointmentType(request.appointment_type);
+    reply = `${BRAND}: Text PAY for your card link or STATUS for an update. Reply with your ${vertical.codeNoun} when a slot opens. Support: ${SUPPORT_EMAIL}. We are not ${vertical.agency}.`;
   } else {
     const code = otpCode(text);
     if (code) {

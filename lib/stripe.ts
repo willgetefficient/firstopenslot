@@ -1,5 +1,10 @@
 import Stripe from "stripe";
 import { BRAND, FEE_CENTS } from "@/lib/site";
+import {
+  statementSuffixForVertical,
+  stripeVerticalMetadata,
+  type VerticalId,
+} from "@/lib/verticals";
 
 export const STRIPE_SITE_METADATA = {
   site: "firstopenslot.com",
@@ -9,6 +14,17 @@ export const STRIPE_SITE_METADATA = {
 
 // Prefix "FIRST OPEN" (10) + "* " (2) + suffix must stay within Stripe's 22-character limit.
 export const STATEMENT_DESCRIPTOR_SUFFIX = "TX DPS";
+
+export const STATEMENT_DESCRIPTOR_SUFFIXES = {
+  "texas-dps": "TX DPS",
+  "global-entry": "GLOBAL ENT",
+  "florida-dhsmv": "FL DHSMV",
+  "new-jersey-mvc": "NJ MVC",
+} as const;
+
+function metadataFor(vertical: VerticalId = "texas-dps") {
+  return stripeVerticalMetadata(vertical);
+}
 
 export function chargeIdempotencyKey(requestId: string): string {
   return `fos-charge-${requestId}`;
@@ -40,6 +56,7 @@ export async function createStripeCustomer(input: {
   requestId: string;
   email: string;
   name: string;
+  vertical?: VerticalId;
 }): Promise<string | null> {
   const stripe = getStripe();
   if (!stripe) return null;
@@ -47,7 +64,7 @@ export async function createStripeCustomer(input: {
   const customer = await stripe.customers.create({
     email: input.email,
     name: input.name,
-    metadata: { ...STRIPE_SITE_METADATA, requestId: input.requestId },
+    metadata: { ...metadataFor(input.vertical), requestId: input.requestId },
   });
   return customer.id;
 }
@@ -57,6 +74,7 @@ export async function createSetupCheckoutSession(input: {
   requestId: string;
   token: string;
   origin: string;
+  vertical?: VerticalId;
 }): Promise<{ sessionId: string; url: string }> {
   const stripe = getStripe();
   if (!stripe) {
@@ -66,7 +84,7 @@ export async function createSetupCheckoutSession(input: {
   const origin = input.origin.replace(/\/$/, "");
   const token = encodeURIComponent(input.token);
   const metadata = {
-    ...STRIPE_SITE_METADATA,
+    ...metadataFor(input.vertical),
     requestId: input.requestId,
     feeCents: String(FEE_CENTS),
   };
@@ -103,6 +121,7 @@ export async function chargeConfirmedAppointment(input: {
   customerId: string;
   paymentMethodId: string;
   requestId: string;
+  vertical?: VerticalId;
 }): Promise<string> {
   const stripe = getStripe();
   if (!stripe) {
@@ -118,8 +137,8 @@ export async function chargeConfirmedAppointment(input: {
       off_session: true,
       confirm: true,
       description: "First Open Slot appointment confirmation fee",
-      statement_descriptor_suffix: STATEMENT_DESCRIPTOR_SUFFIX,
-      metadata: { ...STRIPE_SITE_METADATA, requestId: input.requestId },
+      statement_descriptor_suffix: statementSuffixForVertical(input.vertical ?? "texas-dps"),
+      metadata: { ...metadataFor(input.vertical), requestId: input.requestId },
     },
     { idempotencyKey: chargeIdempotencyKey(input.requestId) },
   );
@@ -130,6 +149,7 @@ export async function chargeConfirmedAppointment(input: {
 export async function refundConfirmedAppointment(input: {
   paymentIntentId: string;
   requestId: string;
+  vertical?: VerticalId;
 }): Promise<{ refundId: string; status: string | null }> {
   const stripe = getStripe();
   if (!stripe) {
@@ -139,7 +159,7 @@ export async function refundConfirmedAppointment(input: {
   const refund = await stripe.refunds.create(
     {
       payment_intent: input.paymentIntentId,
-      metadata: { ...STRIPE_SITE_METADATA, requestId: input.requestId },
+      metadata: { ...metadataFor(input.vertical), requestId: input.requestId },
     },
     { idempotencyKey: refundIdempotencyKey(input.requestId) },
   );

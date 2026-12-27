@@ -18,7 +18,7 @@ const sourceSans = Source_Sans_3({
 
 const DEFAULT_TITLE = `${BRAND} | Lock the Slot by Text`;
 const DEFAULT_DESCRIPTION =
-  "Independent SMS concierge for hard-to-get appointments. Live now for Texas DPS road tests and first-time licenses. $39 only after your appointment is confirmed.";
+  "Independent SMS concierge for hard-to-get appointments, including Texas DPS, Global Entry, Florida DHSMV, and New Jersey MVC. $39 only after your appointment is confirmed.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://firstopenslot.com"),

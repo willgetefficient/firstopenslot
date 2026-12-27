@@ -4,6 +4,7 @@ import { normalizePhone, type BookingRequestInput } from "@/lib/validation";
 export type StoredRequest = {
   id: string;
   status: string;
+  appointment_type: string;
   stripe_customer_id: string | null;
   stripe_setup_intent_id: string | null;
   stripe_payment_method_id: string | null;
@@ -34,7 +35,7 @@ export type PayRequest = StoredRequest & {
 };
 
 const REQUEST_COLUMNS =
-  "id, status, stripe_customer_id, stripe_setup_intent_id, stripe_payment_method_id, stripe_payment_intent_id, stripe_refund_id, refunded_at, payment_status, card_status";
+  "id, status, appointment_type, stripe_customer_id, stripe_setup_intent_id, stripe_payment_method_id, stripe_payment_intent_id, stripe_refund_id, refunded_at, payment_status, card_status";
 
 const memory = globalThis as unknown as { fosDemoRequests?: Map<string, MemoryRequest> };
 
@@ -63,6 +64,7 @@ export async function insertRequest(
   const row: MemoryRequest = {
     id: extras.id,
     status: "received",
+    appointment_type: input.appointmentType,
     stripe_customer_id: extras.stripeCustomerId ?? null,
     stripe_setup_intent_id: extras.stripeSetupIntentId ?? null,
     stripe_payment_method_id: null,
@@ -74,7 +76,6 @@ export async function insertRequest(
     phone,
     email: input.email.toLowerCase(),
     full_name: input.fullName,
-    appointment_type: input.appointmentType,
     metro_slug: input.metroSlug,
     office_slugs: input.officeSlugs,
     verification_code: null,

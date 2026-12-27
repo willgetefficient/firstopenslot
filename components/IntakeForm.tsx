@@ -1,15 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { metros, officesForMetro } from "@/lib/locations";
-import { DISCLAIMER } from "@/lib/site";
-
-const TYPES = [
-  { id: "road-test", label: "Road test" },
-  { id: "first-time-license", label: "First-time driver license" },
-  { id: "teen-permit", label: "Teen permit" },
-  { id: "out-of-state-transfer", label: "Out-of-state transfer" },
-] as const;
+import { getVertical, type VerticalId } from "@/lib/verticals";
 
 const TIMES = [
   { id: "morning", label: "Morning" },
@@ -19,14 +11,21 @@ const TIMES = [
 ] as const;
 
 type Props = {
+  vertical?: VerticalId;
   initialMetro?: string;
   initialOffice?: string;
   compact?: boolean;
 };
 
-export function IntakeForm({ initialMetro = "", initialOffice = "", compact = false }: Props) {
+export function IntakeForm({
+  vertical = "texas-dps",
+  initialMetro = "",
+  initialOffice = "",
+  compact = false,
+}: Props) {
+  const catalog = getVertical(vertical);
   const [step, setStep] = useState(1);
-  const [appointmentType, setAppointmentType] = useState<(typeof TYPES)[number]["id"] | "">("");
+  const [appointmentType, setAppointmentType] = useState("");
   const [metroSlug, setMetroSlug] = useState(initialMetro);
   const [officeSlugs, setOfficeSlugs] = useState<string[]>(initialOffice ? [initialOffice] : []);
   const [dateStart, setDateStart] = useState("");
@@ -54,11 +53,17 @@ export function IntakeForm({ initialMetro = "", initialOffice = "", compact = fa
   }, [done]);
 
   const officeChoices = useMemo(() => {
-    if (metroSlug === "el-paso") {
-      return [{ slug: "el-paso-any", name: "Any El Paso DPS office" }];
-    }
-    return officesForMetro(metroSlug).map((office) => ({ slug: office.slug, name: office.shortName }));
-  }, [metroSlug]);
+    const metro = catalog.metros.find((item) => item.slug === metroSlug);
+    return metro?.offices.map((office) => ({ slug: office.slug, name: office.shortName })) ?? [];
+  }, [catalog.metros, metroSlug]);
+
+  const locationLabel = vertical === "global-entry" ? "Enrollment center" : "Preferred location";
+  const officeLabel =
+    vertical === "global-entry"
+      ? "Enrollment center"
+      : vertical === "texas-dps"
+        ? "Up to 3 DPS offices"
+        : "Up to 3 offices";
 
   function toggleOffice(slug: string) {
     setOfficeSlugs((current) => {
@@ -72,7 +77,7 @@ export function IntakeForm({ initialMetro = "", initialOffice = "", compact = fa
     setError("");
     if (step === 1 && !appointmentType) return setError("Choose an appointment type.");
     if (step === 2 && (!metroSlug || officeSlugs.length === 0)) {
-      return setError("Choose a metro and at least one office.");
+      return setError("Choose a location and at least one office.");
     }
     if (step === 3 && (!dateStart || !dateEnd)) return setError("Choose a date window.");
     setStep((value) => Math.min(4, value + 1));
@@ -91,6 +96,7 @@ export function IntakeForm({ initialMetro = "", initialOffice = "", compact = fa
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          vertical,
           appointmentType,
           metroSlug,
           officeSlugs,
@@ -173,7 +179,7 @@ export function IntakeForm({ initialMetro = "", initialOffice = "", compact = fa
           {textPending ? "Sending…" : "Text me this link to finish on my phone"}
         </button>
         {textStatus ? <p className="mt-3 text-sm leading-6 text-muted">{textStatus}</p> : null}
-        <p className="mt-4 text-sm leading-6 text-muted">{DISCLAIMER}</p>
+        <p className="mt-4 text-sm leading-6 text-muted">{catalog.disclaimer}</p>
       </div>
     );
   }
@@ -185,7 +191,7 @@ export function IntakeForm({ initialMetro = "", initialOffice = "", compact = fa
         <h2 className="mt-2 font-display text-3xl text-navy">Watch your texts</h2>
         <p className="mt-3 leading-7 text-muted">
           Reference {done.reference}. We will text the mobile number you entered when a matching slot
-          opens. Reply with the DPS one-time verification code so we can lock it in your name.
+          opens. Reply with the {catalog.codeNoun} so we can lock it in your name.
         </p>
         {done.cardSaved ? (
           <p className="mt-3 leading-7 text-navy">Card saved — $0 charged today</p>
@@ -201,7 +207,7 @@ export function IntakeForm({ initialMetro = "", initialOffice = "", compact = fa
             and no live text or card hold was sent.
           </p>
         ) : null}
-        <p className="mt-4 text-sm leading-6 text-muted">{DISCLAIMER}</p>
+        <p className="mt-4 text-sm leading-6 text-muted">{catalog.disclaimer}</p>
       </div>
     );
   }
@@ -211,7 +217,7 @@ export function IntakeForm({ initialMetro = "", initialOffice = "", compact = fa
       <div className="mb-5 flex items-center justify-between gap-3">
         <div>
           <p className="text-sm font-semibold text-gold">SMS intake</p>
-          <h2 className="font-display text-2xl text-navy">Book My DPS Slot</h2>
+          <h2 className="font-display text-2xl text-navy">{catalog.bookHeadline}</h2>
         </div>
         <p className="text-sm text-muted">Step {step} of 4</p>
       </div>
@@ -220,7 +226,7 @@ export function IntakeForm({ initialMetro = "", initialOffice = "", compact = fa
         <fieldset>
           <legend className="mb-3 font-semibold text-navy">Appointment type</legend>
           <div className="grid gap-2">
-            {TYPES.map((type) => (
+            {catalog.appointmentTypes.map((type) => (
               <label key={type.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-line px-4 py-3">
                 <input
                   type="radio"
@@ -238,17 +244,19 @@ export function IntakeForm({ initialMetro = "", initialOffice = "", compact = fa
       {step === 2 ? (
         <div className="space-y-4">
           <label className="block">
-            <span className="mb-2 block font-semibold text-navy">Preferred metro</span>
+            <span className="mb-2 block font-semibold text-navy">{locationLabel}</span>
             <select
               className="w-full rounded-xl border border-line bg-cream px-3 py-3"
               value={metroSlug}
               onChange={(event) => {
-                setMetroSlug(event.target.value);
-                setOfficeSlugs([]);
+                const nextMetro = event.target.value;
+                setMetroSlug(nextMetro);
+                const metro = catalog.metros.find((item) => item.slug === nextMetro);
+                setOfficeSlugs(metro && metro.offices.length === 1 ? [metro.offices[0].slug] : []);
               }}
             >
-              <option value="">Choose a metro</option>
-              {metros.map((metro) => (
+              <option value="">Choose a location</option>
+              {catalog.metros.map((metro) => (
                 <option key={metro.slug} value={metro.slug}>
                   {metro.name}
                 </option>
@@ -256,7 +264,7 @@ export function IntakeForm({ initialMetro = "", initialOffice = "", compact = fa
             </select>
           </label>
           <fieldset>
-            <legend className="mb-2 font-semibold text-navy">Up to 3 DPS offices</legend>
+            <legend className="mb-2 font-semibold text-navy">{officeLabel}</legend>
             <div className="grid gap-2">
               {officeChoices.map((office) => (
                 <label key={office.slug} className="flex cursor-pointer items-center gap-3 rounded-xl border border-line px-4 py-3">
@@ -357,7 +365,7 @@ export function IntakeForm({ initialMetro = "", initialOffice = "", compact = fa
             />
             <span>
               I agree to receive SMS texts from First Open Slot about this request, including booking
-              updates and the relay of a DPS one-time verification code. Message and data rates may
+              updates and the relay of a {catalog.codeNoun}. Message and data rates may
               apply. Reply STOP to opt out. Consent is not a condition of any government service.
             </span>
           </label>
@@ -377,10 +385,10 @@ export function IntakeForm({ initialMetro = "", initialOffice = "", compact = fa
             </label>
           </div>
           <p className="text-sm leading-6 text-muted">
-            We do not ask for Social Security digits on this form. If DPS booking requires those
+            We do not ask for Social Security digits on this form. If booking requires those
             details, we request them securely only when we are ready to lock a slot.
           </p>
-          <p className="text-sm leading-6 text-muted">{DISCLAIMER}</p>
+          <p className="text-sm leading-6 text-muted">{catalog.disclaimer}</p>
           <p className="text-sm leading-6 text-navy">
             Pay-on-confirmation: the $39 fee is due only after your appointment is confirmed. A card
             hold is used only when Stripe is configured.

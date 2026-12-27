@@ -39,6 +39,7 @@ export async function POST(request: Request) {
       requestId: id,
       email: parsed.data.email,
       name: parsed.data.fullName,
+      vertical: parsed.data.vertical,
     });
   } catch (error) {
     console.error("[stripe] customer create failed", error instanceof Error ? error.message : "unknown");

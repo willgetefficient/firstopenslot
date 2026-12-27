@@ -17,6 +17,7 @@ const suites = [
   { name: "sms", script: "scripts/test-sms-flow.mjs" },
   { name: "payment-link", script: "scripts/test-payment-link.mjs" },
   { name: "payments", script: "scripts/test-payment-fixes.mjs" },
+  { name: "verticals", script: "scripts/test-verticals.mjs" },
 ];
 
 const extraArgs = process.argv.slice(2);
