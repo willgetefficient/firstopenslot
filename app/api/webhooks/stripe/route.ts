@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
+import { activatePaidAlertCheckout, checkoutPaymentIntentId, isPaidCheckout } from "@/lib/alerts";
 import {
   getRequest,
   getRequestByPaymentIntent,
+  isGlobalEntryRequest,
   markPaymentSucceeded,
   markRefunded,
   savePaymentMethod,
 } from "@/lib/requests";
-import { getStripe, retrieveSetupCheckoutSession, stripeObjectId } from "@/lib/stripe";
+import { getStripe, retrieveCheckoutSession, retrieveSetupCheckoutSession, stripeObjectId } from "@/lib/stripe";
 import { savePaymentMethodFromCheckoutSession } from "@/lib/pay-session";
 
 function metadataRequestId(metadata: Stripe.Metadata | null | undefined): string {
@@ -69,12 +71,12 @@ export async function POST(request: Request) {
   }
 
   try {
-    if (event.type === "checkout.session.completed") {
+    if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
       const session = event.data.object;
-      if (session.mode === "setup") {
-        if (ignoreForeignSite(session.metadata)) {
-          return NextResponse.json({ received: true, ignored: true });
-        }
+      if (ignoreForeignSite(session.metadata)) {
+        return NextResponse.json({ received: true, ignored: true });
+      }
+      if (session.mode === "setup" && event.type === "checkout.session.completed") {
         const expanded =
           typeof session.setup_intent === "object" && session.setup_intent
             ? session
@@ -84,6 +86,30 @@ export async function POST(request: Request) {
         if (!saved && /^FOS-[A-F0-9]{8}$/.test(requestId)) {
           return NextResponse.json({ error: "Could not record the saved payment method." }, { status: 500 });
         }
+      }
+      if (session.mode === "payment") {
+        const expanded =
+          typeof session.payment_intent === "object" && session.payment_intent
+            ? session
+            : ((await retrieveCheckoutSession(session.id)) ?? session);
+        if (isPaidCheckout(expanded.payment_status)) {
+          const requestId = metadataRequestId(expanded.metadata);
+          const activated = await activatePaidAlertCheckout({
+            requestId,
+            paymentIntentId: checkoutPaymentIntentId(expanded.payment_intent),
+            checkoutSessionId: expanded.id,
+          });
+          if (!activated && /^FOS-[A-F0-9]{8}$/.test(requestId)) {
+            return NextResponse.json({ error: "Could not activate the alert request." }, { status: 500 });
+          }
+        }
+      }
+    }
+
+    if (event.type === "checkout.session.async_payment_failed") {
+      const session = event.data.object;
+      if (ignoreForeignSite(session.metadata)) {
+        return NextResponse.json({ received: true, ignored: true });
       }
     }
 
@@ -109,9 +135,20 @@ export async function POST(request: Request) {
         return NextResponse.json({ received: true, ignored: true });
       }
       const requestId = metadataRequestId(paymentIntent.metadata);
-      const saved = await markPaymentSucceeded(requestId, paymentIntent.id);
-      if (!saved && /^FOS-[A-F0-9]{8}$/.test(requestId)) {
-        return NextResponse.json({ error: "Booking request was not found." }, { status: 500 });
+      const existing = requestId ? await getRequest(requestId) : await getRequestByPaymentIntent(paymentIntent.id);
+      if (isGlobalEntryRequest(existing) || paymentIntent.metadata?.vertical === "global-entry") {
+        const activated = await activatePaidAlertCheckout({
+          requestId: requestId || existing?.id || "",
+          paymentIntentId: paymentIntent.id,
+        });
+        if (!activated && /^FOS-[A-F0-9]{8}$/.test(requestId)) {
+          return NextResponse.json({ error: "Booking request was not found." }, { status: 500 });
+        }
+      } else {
+        const saved = await markPaymentSucceeded(requestId, paymentIntent.id);
+        if (!saved && /^FOS-[A-F0-9]{8}$/.test(requestId)) {
+          return NextResponse.json({ error: "Booking request was not found." }, { status: 500 });
+        }
       }
     }
 

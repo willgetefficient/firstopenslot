@@ -9,8 +9,9 @@ export function SiteFooter() {
         <div className="md:col-span-2">
           <p className="font-display text-2xl">{BRAND}</p>
           <p className="mt-3 max-w-md text-sm leading-6 text-paper/80">
-            SMS concierge for hard-to-get appointments. Live for Texas DPS, Global Entry and NEXUS,
-            Florida DHSMV, and New Jersey MVC. $39 only after your appointment is confirmed.
+            SMS alerts and booking help for hard-to-get appointments. Live for Texas DPS, Global Entry
+            and NEXUS, Florida DHSMV, and New Jersey MVC. Texas, Florida, and New Jersey charge $39
+            after confirmation. Global Entry and NEXUS alerts are $29 upfront.
           </p>
           <div className="mt-4 text-paper/80">
             <Disclaimer tone="onDark" />

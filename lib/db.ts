@@ -65,6 +65,13 @@ async function loadD1(): Promise<D1DatabaseLike | null> {
     await addD1Column(db, "alter table booking_requests add column verification_code text");
     await addD1Column(db, "alter table booking_requests add column stripe_refund_id text");
     await addD1Column(db, "alter table booking_requests add column refunded_at text");
+    await addD1Column(db, "alter table booking_requests add column vertical text");
+    await addD1Column(db, "alter table booking_requests add column conditional_approved integer");
+    await addD1Column(db, "alter table booking_requests add column alerts_paused integer not null default 0");
+    await addD1Column(db, "alter table booking_requests add column alert_expires_at text");
+    await addD1Column(db, "alter table booking_requests add column matching_slot_found integer not null default 0");
+    await addD1Column(db, "alter table booking_requests add column stripe_checkout_session_id text");
+    await addD1Column(db, "alter table booking_requests add column booked_at text");
     await db
       .prepare(
         "create table if not exists sms_messages (id text primary key, request_id text, direction text not null, from_number text not null, to_number text not null, body text not null, twilio_sid text, created_at text not null default (datetime('now')))",
@@ -130,8 +137,13 @@ async function addD1Column(db: D1DatabaseLike, statement: string): Promise<void>
 }
 
 async function queryD1<T>(db: D1DatabaseLike, text: string, params: unknown[]): Promise<T[]> {
-  const converted = text.replace(/::[a-zA-Z[\]]+/g, "").replace(/\$(\d+)/g, "?");
-  const bound = params.map((value) => {
+  const indexes: number[] = [];
+  const converted = text.replace(/::[a-zA-Z[\]]+/g, "").replace(/\$(\d+)/g, (_, index) => {
+    indexes.push(Number(index) - 1);
+    return "?";
+  });
+  const bound = indexes.map((index) => {
+    const value = params[index];
     if (Array.isArray(value)) return JSON.stringify(value);
     if (typeof value === "boolean") return value ? 1 : 0;
     return value;

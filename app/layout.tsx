@@ -18,7 +18,7 @@ const sourceSans = Source_Sans_3({
 
 const DEFAULT_TITLE = `${BRAND} | Lock the Slot by Text`;
 const DEFAULT_DESCRIPTION =
-  "Independent SMS concierge for hard-to-get appointments, including Texas DPS, Global Entry, Florida DHSMV, and New Jersey MVC. $39 only after your appointment is confirmed.";
+  "Independent SMS service for hard-to-get appointments, including Texas DPS, Global Entry, Florida DHSMV, and New Jersey MVC. Texas, Florida, and New Jersey charge $39 after confirmation. Global Entry and NEXUS alerts are $29.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://firstopenslot.com"),

@@ -70,7 +70,7 @@ await step("homepage links all four live verticals", async () => {
 await step("vertical hub and booking pages render", async () => {
   const pages = [
     ["/global-entry", "Customs and Border Protection"],
-    ["/global-entry/book", "Global Entry interview"],
+    ["/global-entry/book", "Start interview alerts"],
     ["/florida-dhsmv", "FLHSMV"],
     ["/florida-dhsmv/book", "Florida road test"],
     ["/new-jersey-mvc", "New Jersey Motor Vehicle Commission"],
@@ -137,6 +137,7 @@ await step("new vertical intakes accept valid payloads", async () => {
       appointmentType: "global-entry-interview",
       metroSlug: "newark-ewr",
       officeSlugs: ["newark-ewr"],
+      conditionalApproved: true,
     },
     {
       vertical: "florida-dhsmv",
@@ -155,7 +156,42 @@ await step("new vertical intakes accept valid payloads", async () => {
     const { response, data } = await postRequest(base, basePayload(uniquePhone(), payload));
     assert(response.ok, `${payload.vertical} request failed: ${response.status} ${JSON.stringify(data)}`);
     assert(/^FOS-[A-F0-9]{8}$/.test(data.requestId || data.reference || ""), `${payload.vertical} request is missing a FOS id.`);
+    if (payload.vertical === "global-entry") {
+      assert(data.fee === 29, `Global Entry fee should be 29, got ${JSON.stringify(data)}`);
+      assert(data.payOnConfirmation === false, "Global Entry should not use pay-on-confirmation.");
+    } else {
+      assert(data.fee === 39, `${payload.vertical} fee should stay 39.`);
+    }
   }
+});
+
+await step("Global Entry pages describe self-booking alerts and the $29 fee", async () => {
+  const pages = ["/global-entry", "/global-entry/book", "/global-entry/newark-ewr", "/global-entry/chicago-ord"];
+  for (const path of pages) {
+    const html = await getHtml(base, path);
+    assert(html.includes("$29") || html.includes("29.00"), `${path} is missing the $29 alert fee.`);
+    assert(/book (it|the interview) yourself/i.test(html), `${path} is missing self-booking copy.`);
+    assert(!/book the official interview in your name/i.test(html), `${path} still says we book the interview.`);
+    assert(!/\$39 only after/i.test(html), `${path} still uses $39 pay-after-confirmation copy.`);
+    assert(!/in your name after you confirm/i.test(html), `${path} still says we book after confirmation.`);
+  }
+});
+
+await step("Global Entry intake without conditional approval does not take payment", async () => {
+  const { response, data } = await postRequest(
+    base,
+    basePayload(uniquePhone(), {
+      vertical: "global-entry",
+      appointmentType: "nexus-interview",
+      metroSlug: "newark-ewr",
+      officeSlugs: ["newark-ewr", "jfk-new-york"],
+      conditionalApproved: false,
+    }),
+  );
+  assert(response.ok, `Unapproved Global Entry request failed: ${response.status} ${JSON.stringify(data)}`);
+  assert(data.needsConditionalApproval === true, "Expected needsConditionalApproval.");
+  assert(!data.checkoutUrl, "Unapproved requests must not start Checkout.");
+  assert(!data.requestId, "Unapproved requests must not create a paid request.");
 });
 
 await step("intake rejects mismatched vertical appointment types and offices", async () => {

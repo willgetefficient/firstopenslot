@@ -32,6 +32,12 @@ export async function POST(request: Request) {
 
   const existing = await getRequest(requestId);
   if (!existing) return NextResponse.json({ error: "Unknown request." }, { status: 404 });
+  if (verticalFromAppointmentType(existing.appointment_type).id === "global-entry") {
+    return NextResponse.json(
+      { error: "Global Entry and NEXUS customers book the interview themselves. Do not charge the $39 confirmation fee." },
+      { status: 409 },
+    );
+  }
   if (existing.status === "confirmed") {
     return NextResponse.json({ ok: true, alreadyConfirmed: true });
   }

@@ -8,7 +8,7 @@ import { VERTICALS } from "@/lib/verticals";
 export const metadata = pageMetadata({
   title: "First Open Slot | Lock the Slot by Text",
   description:
-    "First Open Slot is an SMS concierge for hard-to-get appointments, including Texas DPS, Global Entry, Florida DHSMV, and New Jersey MVC. $39 only after the appointment is confirmed.",
+    "First Open Slot is an SMS service for hard-to-get appointments, including Texas DPS, Global Entry, Florida DHSMV, and New Jersey MVC. Texas, Florida, and New Jersey charge $39 only after confirmation. Global Entry and NEXUS use a $29 alert fee.",
   path: "/",
 });
 
@@ -44,7 +44,7 @@ export default function HomePage() {
               name: "Lock-the-slot SMS appointment concierge",
               provider: { "@type": "Organization", name: BRAND, url },
               description:
-                "Independent concierge that watches for appointment cancellations, texts the customer, and books the slot in the customer’s name.",
+                "Independent service that watches for appointment cancellations and texts the customer. Texas DPS, Florida DHSMV, and New Jersey MVC bookings are locked in the customer’s name. Global Entry and NEXUS customers book the interview themselves.",
             },
           ],
         }}
@@ -56,9 +56,10 @@ export default function HomePage() {
           Hard-to-get appointments, booked in your name.
         </h1>
         <p className="mt-5 max-w-2xl text-lg leading-8 text-muted">
-          First Open Slot watches for cancellations, texts you when a matching opening appears, and
-          locks the appointment only after you relay the one-time verification code. Live services
-          include Texas DPS, Global Entry and NEXUS interviews, Florida DHSMV, and New Jersey MVC.
+          First Open Slot watches for cancellations and texts you when a matching opening appears.
+          Texas DPS, Florida DHSMV, and New Jersey MVC appointments are locked after you relay the
+          one-time verification code. Global Entry and NEXUS customers book the interview themselves
+          in their own Trusted Traveler account.
         </p>
         <div className="mt-7 flex flex-wrap gap-3">
           <Link
@@ -81,7 +82,8 @@ export default function HomePage() {
         <div className="mx-auto max-w-6xl px-4 py-12">
           <h2 className="font-display text-3xl text-navy">How lock the slot works</h2>
           <p className="mt-3 max-w-2xl leading-7 text-muted">
-            We communicate by SMS. You pay $39 only after the appointment is confirmed.
+            We communicate by SMS. Texas DPS, Florida DHSMV, and New Jersey MVC charge $39 only after
+            confirmation. Global Entry and NEXUS use a $29 upfront alert fee.
           </p>
           <div className="mt-6">
             <Steps />
@@ -92,8 +94,8 @@ export default function HomePage() {
       <section className="mx-auto max-w-6xl px-4 py-12">
         <h2 className="font-display text-3xl text-navy">Live appointment services</h2>
         <p className="mt-3 max-w-2xl leading-7 text-muted">
-          Same authorized concierge model on every vertical: $39 only when booked, $0 today, SMS
-          slot alerts, and no hoarding or reselling of slots.
+          Texas DPS, Florida DHSMV, and New Jersey MVC stay on the $39 pay-when-booked concierge
+          model. Global Entry and NEXUS use $29 interview alerts. We never hoard or resell slots.
         </p>
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
           {HOME_VERTICALS.map((vertical) => (

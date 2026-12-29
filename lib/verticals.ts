@@ -59,6 +59,9 @@ export type Vertical = {
   bookHeadline: string;
   bookBody: string;
   faqs: Faq[];
+  feeDollars: number;
+  payWhenLabel: string;
+  alertModel: boolean;
 };
 
 function office(slug: string, name: string, shortName = name): VerticalOffice {
@@ -112,6 +115,9 @@ const texasVertical: Vertical = {
   bookBody:
     "We communicate by text. Pick offices and dates, and we will SMS you when a cancellation matches. Reply with the DPS one-time verification code so we can lock the appointment in your name.",
   faqs: [],
+  feeDollars: 39,
+  payWhenLabel: "On confirm",
+  alertModel: false,
 };
 
 const GLOBAL_ENTRY_PAGES: VerticalSeoPage[] = [
@@ -120,30 +126,30 @@ const GLOBAL_ENTRY_PAGES: VerticalSeoPage[] = [
     name: "Newark Liberty (EWR)",
     metroSlug: "newark-ewr",
     officeSlug: "newark-ewr",
-    title: "Newark EWR Global Entry Interview Appointments",
+    title: "Newark EWR Global Entry and NEXUS Interview Alerts",
     description:
-      "Watch for a sooner Global Entry or NEXUS interview at Newark Liberty International Airport. Independent concierge, $39 only after the interview is confirmed.",
+      "Get a text when a Global Entry or NEXUS interview opens at Newark Liberty. $29 alert fee for 90 days. You book the interview yourself in your Trusted Traveler account.",
     eyebrow: "EWR enrollment center",
     summary:
       "Newark Liberty is one of the busiest Trusted Traveler enrollment centers on the East Coast. After CBP grants conditional approval, interview slots at EWR often sit weeks out, and cancellations disappear quickly.",
     localAngle:
-      "Travelers from Newark, Jersey City, Hoboken, and northern New Jersey often start at EWR because it is the closest enrollment center. That convenience is also why the calendar stays tight. A text the moment a cancellation appears is more useful than refreshing the TTP scheduler once a day.",
+      "Travelers from Newark, Jersey City, Hoboken, and northern New Jersey often start at EWR because it is the closest enrollment center. First Open Slot monitors CBP enrollment-center availability and texts you the moment a matching interview opens, with a direct link. You book it yourself in your own Trusted Traveler account.",
     waitLabel: "Interview calendars often run several weeks out after conditional approval",
     tips: [
-      "Wait for conditional approval in your TTP account before we watch for an interview.",
+      "Conditional approval is required before interview alerts can start.",
       "Bring your passport and the documents listed in your TTP approval notice.",
-      "If you can travel, pair EWR with JFK so a cancellation at either New York-area center can be locked in.",
+      "If you can travel, include both EWR and JFK so a cancellation at either New York-area center can trigger a text.",
     ],
     faqs: [
       {
-        question: "Do I need conditional approval before a Newark Global Entry interview?",
+        question: "Do I need conditional approval before Newark interview alerts?",
         answer:
-          "Yes. CBP must conditionally approve the Trusted Traveler application before an interview can be scheduled. First Open Slot watches for interview openings after that approval. We do not file the CBP application for you.",
+          "Yes. CBP must conditionally approve the Trusted Traveler application before an interview can be scheduled. First Open Slot monitors openings after that approval. We do not file the CBP application, sign in, or book the interview for you.",
       },
       {
         question: "Is First Open Slot affiliated with CBP at Newark?",
         answer:
-          "No. First Open Slot is an independent concierge. Enrollment, interviews, and membership decisions belong to U.S. Customs and Border Protection.",
+          "No. First Open Slot is an independent alert service. Enrollment, interviews, and membership decisions belong to U.S. Customs and Border Protection.",
       },
     ],
   }),
@@ -152,19 +158,19 @@ const GLOBAL_ENTRY_PAGES: VerticalSeoPage[] = [
     name: "JFK New York",
     metroSlug: "jfk-new-york",
     officeSlug: "jfk-new-york",
-    title: "JFK Global Entry Interview Appointments",
+    title: "JFK Global Entry Interview Alerts",
     description:
-      "Watch for a sooner Global Entry interview at John F. Kennedy International Airport. $39 concierge fee only after the interview is confirmed.",
+      "Get a text when a Global Entry interview opens at John F. Kennedy International Airport. $29 for 90 days of alerts. You book it yourself.",
     eyebrow: "JFK enrollment center",
     summary:
       "JFK is the other major New York enrollment center for Global Entry interviews. Conditionally approved applicants often find the next available interview weeks away, especially around holiday travel peaks.",
     localAngle:
-      "Queens, Brooklyn, and Long Island applicants frequently prefer JFK. Pairing JFK with Newark gives a cancellation watch across both airports without holding or reselling any CBP slot.",
+      "Queens, Brooklyn, and Long Island applicants frequently prefer JFK. Pairing JFK with Newark gives a cancellation watch across both airports. When a matching interview opens, we text a direct link and you book it in your own Trusted Traveler account.",
     waitLabel: "New York interview waits are commonly measured in weeks, not days",
     tips: [
       "Confirm the enrollment center address in your TTP account before you travel.",
       "Arrive with the passport used on the application.",
-      "Keep your phone nearby so you can relay any confirmation code CBP sends.",
+      "Keep your phone nearby so you can open the booking link we text you.",
     ],
     faqs: [
       {
@@ -175,7 +181,7 @@ const GLOBAL_ENTRY_PAGES: VerticalSeoPage[] = [
       {
         question: "Does First Open Slot sell JFK interview slots?",
         answer:
-          "No. We never hoard or resell appointments. The interview is booked in your name after you confirm the opening we text you.",
+          "No. We never hoard or resell appointments. We text you when a matching interview opens, and you book it yourself in your Trusted Traveler account.",
       },
     ],
   }),
@@ -184,17 +190,17 @@ const GLOBAL_ENTRY_PAGES: VerticalSeoPage[] = [
     name: "Dallas-Fort Worth (DFW)",
     metroSlug: "dallas-dfw",
     officeSlug: "dallas-dfw",
-    title: "DFW Global Entry Interview Appointments",
+    title: "DFW Global Entry Interview Alerts",
     description:
-      "Watch for a sooner Global Entry interview at Dallas-Fort Worth International Airport. Independent SMS concierge, $39 only after confirmation.",
+      "Get a text when a Global Entry interview opens at Dallas-Fort Worth International Airport. $29 alert fee for 90 days. You book the interview yourself.",
     eyebrow: "DFW enrollment center",
     summary:
       "DFW serves North Texas Trusted Traveler applicants. After conditional approval, interview inventory can stay tight because Dallas, Fort Worth, and connecting passengers all compete for the same calendar.",
     localAngle:
-      "Applicants in Dallas, Fort Worth, Plano, and Arlington often start at DFW. A cancellation watch is useful because interview openings can appear and vanish the same day.",
+      "Applicants in Dallas, Fort Worth, Plano, and Arlington often start at DFW. A cancellation watch is useful because interview openings can appear and vanish the same day. We text the opening; you book it in your own TTP account.",
     waitLabel: "North Texas interview waits often stretch across several weeks",
     tips: [
-      "Have your TTP login ready so the interview can be booked in your name.",
+      "Have your own Trusted Traveler login ready so you can book the interview when we text the link.",
       "Bring the passport and residency documents listed in your approval notice.",
       "Confirm current enrollment-center hours on the official TTP site before you travel.",
     ],
@@ -202,12 +208,12 @@ const GLOBAL_ENTRY_PAGES: VerticalSeoPage[] = [
       {
         question: "When can First Open Slot watch for a DFW interview?",
         answer:
-          "After CBP marks the application conditionally approved. We do not schedule interviews before that status appears in the Trusted Traveler Programs account.",
+          "After CBP marks the application conditionally approved. We do not monitor interviews before that status appears in the Trusted Traveler Programs account, and we do not take the $29 fee before then.",
       },
       {
-        question: "Is the $39 fee charged when I submit a DFW request?",
+        question: "Is the $29 fee charged when I submit a DFW request?",
         answer:
-          "No. $0 is charged today. The $39 concierge fee is due only after the interview is confirmed in your name.",
+          "Yes. The $29 alert fee is paid upfront and covers 90 days of texts or until you book, whichever comes first. If no matching DFW-area slot appears in 90 days, the fee is refunded in full.",
       },
     ],
   }),
@@ -216,30 +222,30 @@ const GLOBAL_ENTRY_PAGES: VerticalSeoPage[] = [
     name: "Houston Bush (IAH)",
     metroSlug: "houston-iah",
     officeSlug: "houston-iah",
-    title: "IAH Houston Global Entry Interview Appointments",
+    title: "IAH Houston Global Entry Interview Alerts",
     description:
-      "Watch for a sooner Global Entry interview at George Bush Intercontinental Airport. $39 only after the interview is confirmed.",
+      "Get a text when a Global Entry interview opens at George Bush Intercontinental Airport. $29 for 90 days. You book it yourself in TTP.",
     eyebrow: "IAH enrollment center",
     summary:
       "Houston Bush Intercontinental is the main Global Entry enrollment center for the Houston metro. Conditionally approved applicants often report multi-week waits for a first interview opening.",
     localAngle:
-      "Houston, The Woodlands, Sugar Land, and Pasadena travelers commonly choose IAH. Pairing IAH with another Texas enrollment center is useful only if you can actually attend that interview.",
+      "Houston, The Woodlands, Sugar Land, and Pasadena travelers commonly choose IAH. Pairing IAH with another Texas enrollment center is useful only if you can actually attend that interview. We text a direct booking link; you complete the reservation yourself.",
     waitLabel: "Houston interview calendars often sit several weeks out",
     tips: [
       "Use the same legal name and passport that appear on the TTP application.",
       "Check the enrollment center location inside the airport before interview day.",
-      "Reply to our text promptly when a cancellation matches your date window.",
+      "Open the text promptly when a cancellation matches your date window.",
     ],
     faqs: [
       {
         question: "Does First Open Slot conduct the Houston interview?",
         answer:
-          "No. CBP officers conduct Global Entry interviews. We watch for openings, text you, and book the official interview in your name after you confirm.",
+          "No. CBP officers conduct Global Entry interviews. We monitor openings and text you a direct link. You book the official interview yourself in your Trusted Traveler account.",
       },
       {
         question: "Are NEXUS interviews available at IAH?",
         answer:
-          "NEXUS interview locations depend on the program rules in your TTP account. Choose the enrollment centers your approval notice allows.",
+          "NEXUS interview locations depend on the program rules in your TTP account. Choose the enrollment centers your approval notice allows. NEXUS applicants should also note the April 1, 2027 CBSA two-year interview deadline where it applies.",
       },
     ],
   }),
@@ -248,14 +254,14 @@ const GLOBAL_ENTRY_PAGES: VerticalSeoPage[] = [
     name: "Los Angeles (LAX)",
     metroSlug: "los-angeles-lax",
     officeSlug: "los-angeles-lax",
-    title: "LAX Global Entry Interview Appointments",
+    title: "LAX Global Entry Interview Alerts",
     description:
-      "Watch for a sooner Global Entry interview at Los Angeles International Airport. Independent concierge, $39 only after confirmation.",
+      "Get a text when a Global Entry interview opens at Los Angeles International Airport. Independent alerts, $29 for 90 days. You book it yourself.",
     eyebrow: "LAX enrollment center",
     summary:
       "LAX is one of the highest-demand Global Entry enrollment centers in the country. After conditional approval, interview slots can remain scarce for weeks.",
     localAngle:
-      "Los Angeles, Santa Monica, Long Beach, and Orange County applicants often compete for the same LAX calendar. A text when a cancellation appears is more practical than watching the scheduler by hand.",
+      "Los Angeles, Santa Monica, Long Beach, and Orange County applicants often compete for the same LAX calendar. A text when a cancellation appears is more practical than watching the scheduler by hand. You book the interview yourself with the link we send.",
     waitLabel: "LAX interview waits are frequently several weeks after conditional approval",
     tips: [
       "Allow extra airport time for parking and the enrollment center location.",
@@ -271,7 +277,7 @@ const GLOBAL_ENTRY_PAGES: VerticalSeoPage[] = [
       {
         question: "Is First Open Slot part of CBP at LAX?",
         answer:
-          "No. We are an independent SMS concierge and are not affiliated with U.S. Customs and Border Protection or DHS.",
+          "No. We are an independent alert service and are not affiliated with U.S. Customs and Border Protection or DHS.",
       },
     ],
   }),
@@ -280,30 +286,30 @@ const GLOBAL_ENTRY_PAGES: VerticalSeoPage[] = [
     name: "Chicago O'Hare (ORD)",
     metroSlug: "chicago-ord",
     officeSlug: "chicago-ord",
-    title: "ORD Chicago Global Entry Interview Appointments",
+    title: "ORD Chicago Global Entry Interview Alerts",
     description:
-      "Watch for a sooner Global Entry interview at Chicago O'Hare. $39 concierge fee only after the interview is confirmed.",
+      "Get a text when a Global Entry interview opens at Chicago O'Hare. $29 alert fee for 90 days. You book the interview yourself.",
     eyebrow: "ORD enrollment center",
     summary:
       "O'Hare is the primary Chicago enrollment center for Global Entry interviews. Conditionally approved applicants across the metro often see the next opening weeks out.",
     localAngle:
-      "Chicago, Evanston, Oak Park, and suburban travelers frequently start at ORD. Cancellation inventory is the realistic path to a sooner interview.",
+      "Chicago, Evanston, Oak Park, and suburban travelers frequently start at ORD. Cancellation inventory is the realistic path to a sooner interview. We text the opening with a direct link; you book it in your own Trusted Traveler account.",
     waitLabel: "Chicago interview calendars often run several weeks out",
     tips: [
       "Confirm the enrollment center hours in your TTP account.",
       "Bring your passport and any additional documents CBP listed.",
-      "Keep SMS available so you can accept a matching cancellation quickly.",
+      "Keep SMS available so you can open a matching cancellation quickly.",
     ],
     faqs: [
       {
-        question: "Can First Open Slot book a Chicago interview in my name?",
+        question: "Does First Open Slot book a Chicago interview in my name?",
         answer:
-          "Yes, after you confirm the opening we text you and relay any verification code the official scheduler requires. The interview itself is conducted by CBP.",
+          "No. We text you when a matching interview opens. You sign in to your own Trusted Traveler account and book it. CBP conducts the interview.",
       },
       {
         question: "Do I pay CBP fees to First Open Slot?",
         answer:
-          "No. The Trusted Traveler application fee is paid to CBP. Our $39 concierge fee is separate and due only after the interview is confirmed.",
+          "No. The Trusted Traveler application fee is paid to CBP. Our $29 alert fee is separate, paid upfront, and refunded in full if no matching slot appears in 90 days.",
       },
     ],
   }),
@@ -312,28 +318,28 @@ const GLOBAL_ENTRY_PAGES: VerticalSeoPage[] = [
     name: "Miami (MIA)",
     metroSlug: "miami-mia",
     officeSlug: "miami-mia",
-    title: "MIA Global Entry Interview Appointments",
+    title: "MIA Global Entry Interview Alerts",
     description:
-      "Watch for a sooner Global Entry interview at Miami International Airport. Independent SMS concierge, $39 only after confirmation.",
+      "Get a text when a Global Entry or NEXUS interview opens at Miami International Airport. $29 for 90 days. You book it yourself.",
     eyebrow: "MIA enrollment center",
     summary:
       "Miami International is a high-demand enrollment center for Global Entry and related Trusted Traveler interviews. Conditional approval often comes before a usable interview date.",
     localAngle:
-      "Miami, Miami Beach, Hialeah, and Fort Lauderdale travelers frequently look at MIA first. Interview cancellations are the practical way to move a date forward.",
+      "Miami, Miami Beach, Hialeah, and Fort Lauderdale travelers frequently look at MIA first. Interview cancellations are the practical way to move a date forward. We text you the opening; you book it in your own TTP account.",
     waitLabel: "South Florida interview waits often last several weeks",
     tips: [
-      "Wait for conditional approval before asking us to watch.",
+      "Wait for conditional approval before starting alerts.",
       "Bring the passport used on the application.",
       "Confirm the enrollment center location at MIA before you travel.",
     ],
     faqs: [
       {
-        question: "Does First Open Slot handle SENTRI interviews in Miami?",
+        question: "Can I get NEXUS interview alerts for Miami?",
         answer:
-          "SENTRI interviews are usually tied to southern-border enrollment centers. Choose the program and location your TTP account allows. We watch the centers you select.",
+          "If your TTP account allows a NEXUS interview at an enrollment center you can attend, choose that program and those centers. NEXUS applicants should also note the April 1, 2027 CBSA two-year interview deadline where it applies.",
       },
       {
-        question: "Is the Miami concierge affiliated with CBP?",
+        question: "Is the Miami alert service affiliated with CBP?",
         answer:
           "No. First Open Slot is independent and is not affiliated with U.S. Customs and Border Protection or DHS.",
       },
@@ -344,30 +350,30 @@ const GLOBAL_ENTRY_PAGES: VerticalSeoPage[] = [
     name: "San Francisco (SFO)",
     metroSlug: "san-francisco-sfo",
     officeSlug: "san-francisco-sfo",
-    title: "SFO Global Entry Interview Appointments",
+    title: "SFO Global Entry Interview Alerts",
     description:
-      "Watch for a sooner Global Entry interview at San Francisco International Airport. $39 only after the interview is confirmed.",
+      "Get a text when a Global Entry interview opens at San Francisco International Airport. $29 for 90 days of alerts. You book it yourself.",
     eyebrow: "SFO enrollment center",
     summary:
       "SFO serves Bay Area Trusted Traveler applicants. After conditional approval, interview openings can be limited, and cancellations are often claimed quickly.",
     localAngle:
-      "San Francisco, Oakland, San Jose, and Peninsula applicants commonly start at SFO. A cancellation watch is useful because the next posted interview can be weeks away.",
+      "San Francisco, Oakland, San Jose, and Peninsula applicants commonly start at SFO. A cancellation watch is useful because the next posted interview can be weeks away. We text a direct link; you book it yourself.",
     waitLabel: "Bay Area interview calendars often sit several weeks out",
     tips: [
-      "Have your TTP login available when a slot opens.",
+      "Have your own TTP login available when a slot opens.",
       "Bring the documents listed in the conditional approval notice.",
       "Confirm airport access and enrollment-center hours before interview day.",
     ],
     faqs: [
       {
-        question: "When should I submit an SFO interview request?",
+        question: "When should I submit an SFO interview alert request?",
         answer:
-          "After CBP grants conditional approval. We cannot book an interview before the official TTP account allows scheduling.",
+          "After CBP grants conditional approval. We cannot start paid alerts before the official TTP account allows scheduling.",
       },
       {
         question: "Does First Open Slot guarantee a sooner SFO interview?",
         answer:
-          "No. A sooner interview depends on cancellations and on your ability to accept the opening we text you.",
+          "No. A sooner interview depends on cancellations and on your ability to book the opening we text you. If no matching slot appears in 90 days, the $29 fee is refunded in full.",
       },
     ],
   }),
@@ -376,30 +382,30 @@ const GLOBAL_ENTRY_PAGES: VerticalSeoPage[] = [
     name: "Atlanta (ATL)",
     metroSlug: "atlanta-atl",
     officeSlug: "atlanta-atl",
-    title: "ATL Global Entry Interview Appointments",
+    title: "ATL Global Entry Interview Alerts",
     description:
-      "Watch for a sooner Global Entry interview at Hartsfield-Jackson Atlanta International Airport. $39 only after confirmation.",
+      "Get a text when a Global Entry interview opens at Hartsfield-Jackson Atlanta International Airport. $29 for 90 days. You book it yourself.",
     eyebrow: "ATL enrollment center",
     summary:
       "Atlanta is a major Southeast enrollment center for Global Entry interviews. Conditionally approved applicants often find the calendar booked out for weeks.",
     localAngle:
-      "Atlanta, Sandy Springs, Marietta, and nearby suburbs frequently compete for ATL interview inventory. Watching cancellations is the realistic way to find a sooner opening.",
+      "Atlanta, Sandy Springs, Marietta, and nearby suburbs frequently compete for ATL interview inventory. Watching cancellations is the realistic way to find a sooner opening. We text the match; you book it in your own Trusted Traveler account.",
     waitLabel: "Atlanta interview waits are commonly several weeks after approval",
     tips: [
-      "Wait for conditional approval in TTP before we start watching.",
+      "Wait for conditional approval in TTP before alerts start.",
       "Bring your passport and supporting documents.",
-      "Reply quickly when we text a matching cancellation.",
+      "Open the text quickly when we send a matching cancellation.",
     ],
     faqs: [
       {
         question: "Can I use First Open Slot for an Atlanta NEXUS interview?",
         answer:
-          "If your TTP account allows a NEXUS interview at an enrollment center you can attend, we can watch that location. CBP still decides eligibility and membership.",
+          "If your TTP account allows a NEXUS interview at an enrollment center you can attend, we can watch that location. CBP still decides eligibility and membership. Note the April 1, 2027 CBSA two-year interview deadline where it applies.",
       },
       {
         question: "Is First Open Slot affiliated with the Atlanta airport or CBP?",
         answer:
-          "No. We are an independent concierge and are not affiliated with CBP, DHS, or the airport.",
+          "No. We are an independent alert service and are not affiliated with CBP, DHS, or the airport.",
       },
     ],
   }),
@@ -408,30 +414,30 @@ const GLOBAL_ENTRY_PAGES: VerticalSeoPage[] = [
     name: "Washington Dulles (IAD)",
     metroSlug: "washington-iad",
     officeSlug: "washington-iad",
-    title: "IAD Dulles Global Entry Interview Appointments",
+    title: "IAD Dulles Global Entry Interview Alerts",
     description:
-      "Watch for a sooner Global Entry interview at Washington Dulles International Airport. Independent concierge, $39 only after confirmation.",
+      "Get a text when a Global Entry interview opens at Washington Dulles International Airport. Independent alerts, $29 for 90 days. You book it yourself.",
     eyebrow: "IAD enrollment center",
     summary:
       "Dulles is a key enrollment center for Washington-area Global Entry interviews. After conditional approval, interview dates can remain weeks out.",
     localAngle:
-      "Northern Virginia, DC, and Maryland applicants often start at IAD. Pairing Dulles with another enrollment center only helps if you can attend that interview.",
+      "Northern Virginia, DC, and Maryland applicants often start at IAD. Pairing Dulles with another enrollment center only helps if you can attend that interview. We text a direct link when a match opens; you book it yourself.",
     waitLabel: "DC-area interview calendars often run several weeks out",
     tips: [
       "Confirm the Dulles enrollment center location before you travel.",
       "Bring the passport and documents listed in your approval notice.",
-      "Keep your phone nearby for the slot alert and any verification code.",
+      "Keep your phone nearby for the slot alert and booking link.",
     ],
     faqs: [
       {
-        question: "Do I need conditional approval for a Dulles interview?",
+        question: "Do I need conditional approval for Dulles interview alerts?",
         answer:
           "Yes. CBP must conditionally approve the application before an interview can be scheduled in the Trusted Traveler Programs system.",
       },
       {
         question: "Does First Open Slot sell Dulles interview appointments?",
         answer:
-          "No. We never hoard or resell slots. The interview is booked in your name after you accept the opening we text you.",
+          "No. We never hoard or resell slots. We text you when a matching interview opens, and you book it yourself in your Trusted Traveler account.",
       },
     ],
   }),
@@ -664,42 +670,54 @@ export const VERTICALS: Record<VerticalId, Vertical> = {
     appointmentNoun: "Trusted Traveler interview",
     codeNoun: "verification code",
     appointmentTypes: [
-      { id: "global-entry-interview", label: "Global Entry interview" },
-      { id: "nexus-interview", label: "NEXUS interview" },
-      { id: "sentri-interview", label: "SENTRI interview" },
+      { id: "global-entry-interview", label: "Global Entry" },
+      { id: "nexus-interview", label: "NEXUS" },
     ],
     metros: metrosFromPages(GLOBAL_ENTRY_PAGES),
     seoPages: GLOBAL_ENTRY_PAGES,
-    hubTitle: "Global Entry and NEXUS Interview Appointments",
+    hubTitle: "Global Entry and NEXUS Interview Alerts",
     hubDescription:
-      "Watch for a sooner Global Entry, NEXUS, or SENTRI interview after CBP conditional approval. $39 only after the interview is confirmed. Not affiliated with CBP or DHS.",
-    hubEyebrow: "Trusted Traveler interviews, by text",
-    hubHeadline: "Conditional approval is not the interview.",
+      "Get a text when a Global Entry or NEXUS interview opens at the CBP enrollment centers you choose. $29 alert fee for 90 days. You book the interview yourself. Not affiliated with CBP or DHS.",
+    hubEyebrow: "Trusted Traveler interview alerts, by text",
+    hubHeadline: "We text you the opening. You book it yourself.",
     hubBody:
-      "CBP Trusted Traveler Programs usually grant conditional approval first. The interview is a separate scheduling step, and popular airport enrollment centers often sit weeks out. First Open Slot watches the centers you choose and texts you when a cancellation matches.",
-    bookTitle: "Book a Global Entry or NEXUS Interview Watch",
+      "CBP Trusted Traveler Programs usually grant conditional approval first. After that, interview calendars at popular enrollment centers often sit weeks out. First Open Slot monitors those centers and texts you the moment a matching interview opens, with a direct link. You sign in to your own Trusted Traveler account and book it. We never collect Login.gov or TTP credentials.",
+    bookTitle: "Get Global Entry or NEXUS Interview Alerts",
     bookDescription:
-      "Submit a First Open Slot request for a Global Entry, NEXUS, or SENTRI interview. We text you when an enrollment-center opening matches. $39 only after confirmation.",
-    bookHeadline: "Watch for my interview",
+      "Pay a $29 alert fee for 90 days of Global Entry or NEXUS interview texts. Requires conditional approval. You book the interview yourself in your Trusted Traveler account.",
+    bookHeadline: "Start interview alerts",
     bookBody:
-      "Wait for conditional approval, then pick enrollment centers and dates. We SMS you when a cancellation matches. The interview is booked in your name. $39 only after it is confirmed.",
+      "Conditional approval is required. Choose Global Entry or NEXUS, pick enrollment centers and dates, then pay the $29 alert fee. We text you when a matching interview opens. You book it yourself. If no matching slot appears in 90 days, the fee is refunded in full.",
     faqs: [
       {
-        question: "How do Global Entry interviews get scheduled?",
+        question: "How do Global Entry and NEXUS interview alerts work?",
         answer:
-          "After you apply through the official Trusted Traveler Programs site, CBP reviews the application. If it is conditionally approved, you schedule an interview at an enrollment center. First Open Slot watches for cancellations after that approval.",
+          "After CBP conditionally approves the application, we monitor the enrollment centers and date window you choose. When a matching interview opens, we text you with a direct link. You book it yourself in your own Trusted Traveler Programs account. We do not sign in or book for you.",
       },
       {
-        question: "When is the $39 fee charged?",
+        question: "When is the $29 fee charged?",
         answer:
-          "Only after the interview is confirmed in your name. Saving a payment method today charges $0. The CBP application fee is separate and paid to the government.",
+          "The $29 alert fee is paid upfront through Stripe Checkout. It covers 90 days of text alerts or until you book, whichever comes first. If no slot matching your chosen centers and date window appears in 90 days, the fee is refunded in full. The CBP application fee is separate.",
+      },
+      {
+        question: "Do I need conditional approval first?",
+        answer:
+          "Yes. We can only send interview alerts after CBP marks the Global Entry or NEXUS application conditionally approved. If you are not approved yet, finish that step in your Trusted Traveler account before paying.",
+      },
+      {
+        question: "Is there a NEXUS interview deadline?",
+        answer:
+          "CBSA has a two-year NEXUS interview deadline of April 1, 2027 for certain pending interviews. Confirm the current rule in your Trusted Traveler account. Alerts can help you catch an opening before that date, but you still book the interview yourself.",
       },
       {
         question: "Is First Open Slot affiliated with CBP or DHS?",
         answer:
-          "No. First Open Slot is an independent concierge. We are not affiliated with U.S. Customs and Border Protection or the Department of Homeland Security.",
+          "No. First Open Slot is an independent alert service. We are not affiliated with U.S. Customs and Border Protection or the Department of Homeland Security. We never ask for your Login.gov password.",
       },
     ],
+    feeDollars: 29,
+    payWhenLabel: "Upfront",
+    alertModel: true,
   },
   "florida-dhsmv": {
     id: "florida-dhsmv",
@@ -777,6 +795,9 @@ export const VERTICALS: Record<VerticalId, Vertical> = {
     bookHeadline: "Watch for my Florida appointment",
     bookBody:
       "Pick a metro, offices, and dates. We SMS you when a cancellation matches. The appointment is booked in your name. $39 only after it is confirmed.",
+    feeDollars: 39,
+    payWhenLabel: "On confirm",
+    alertModel: false,
     faqs: [
       {
         question: "Which Florida offices does First Open Slot watch?",
@@ -832,6 +853,9 @@ export const VERTICALS: Record<VerticalId, Vertical> = {
     bookHeadline: "Watch for my NJMVC appointment",
     bookBody:
       "Pick agencies and dates. We SMS you when a cancellation matches. The appointment is booked in your name. $39 only after it is confirmed.",
+    feeDollars: 39,
+    payWhenLabel: "On confirm",
+    alertModel: false,
     faqs: [
       {
         question: "Which NJMVC agencies can I watch?",

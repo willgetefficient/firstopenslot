@@ -4,13 +4,15 @@ Independent SMS concierge for hard-to-get appointments. Live verticals: Texas DP
 
 Canonical site: [https://firstopenslot.com](https://firstopenslot.com)
 
-Customers submit locations and dates. The service watches for cancellations, texts the customer, and books the appointment in the customer’s name after they relay the one-time verification code. The fee is $39, due only after the appointment is confirmed.
+Texas DPS, Florida DHSMV, and New Jersey MVC customers submit locations and dates. The service watches for cancellations, texts the customer, and books the appointment in the customer’s name after they relay the one-time verification code. That fee is $39, due only after the appointment is confirmed.
+
+Global Entry and NEXUS use a different model. After conditional approval, the customer pays a $29 alert fee upfront. First Open Slot monitors CBP enrollment-center availability and texts a matching interview opening with a direct link. The customer books it themselves in their own Trusted Traveler account. We never collect Login.gov or TTP credentials.
 
 ## Architecture
 
 - **Cloudflare Worker** (`firstopenslot`) serves the Next.js app through vinext.
 - **D1** (`firstopenslot-db`) stores `booking_requests` and the back-and-forth `sms_messages` thread.
-- **Stripe** Checkout in `mode: "setup"` saves a card with $0 charged today. The $39 fee is charged only after an appointment is confirmed.
+- **Stripe** Checkout in `mode: "setup"` saves a card for Texas DPS, Florida DHSMV, and New Jersey MVC with $0 charged today. The $39 fee is charged only after an appointment is confirmed. Global Entry and NEXUS use Checkout in `mode: "payment"` for the $29 alert fee.
 - **Twilio** sends outbound texts and posts inbound replies to `POST /api/webhooks/twilio`.
 - Signed card-save links stay on `https://firstopenslot.com/pay/FOS-…?t=…`.
 
@@ -46,7 +48,9 @@ Set `SITE_URL` only when you need canonical URLs to differ from `https://firstop
 - `npm run test:sms` — back-and-forth SMS webhook flow
 - `npm run test:payment-link` — payment link extracted from the PAY text
 - `npm run test:payments` — statement descriptor, charge idempotency, refunds, and confirmation SMS copy
-- `npm run test:e2e` — SMS, payment-link, and payment-fix suites, with a pass/fail summary
+- `npm run test:verticals` — four-vertical pages, sitemap, and intake checks
+- `npm run test:alerts` — Global Entry $29 alert checkout, SMS commands, and webhook handling
+- `npm run test:e2e` — SMS, payment-link, payment-fix, vertical, and alert suites, with a pass/fail summary
 
 The e2e scripts default to `BASE_URL=http://127.0.0.1:8787`. Pass `--base-url https://firstopenslot.com` to target production. If `TWILIO_AUTH_TOKEN` is set, the scripts sign `X-Twilio-Signature`. If `CONCIERGE_OPS_TOKEN` is set, the SMS suite also reads the logged thread from `GET /api/ops/sms`.
 
@@ -71,7 +75,9 @@ Names only. Do not commit secret values.
 
 Card hold flow: `POST /api/requests` creates a Stripe customer when `STRIPE_SECRET_KEY` is set, then texts a signed `https://firstopenslot.com/pay/FOS-…?t=…` link. Opening that branded link starts a Stripe Checkout Session in `mode: "setup"` so the customer can save Apple Pay, Google Pay, Link, or a card with $0 charged today. `/texas-dps/book` offers the same Checkout setup CTA after intake. The $39 PaymentIntent is created only from the ops confirmation route, after the appointment is confirmed.
 
-Inbound texts can ask for `PAY`/`LINK`, `STATUS`, or `HELP`, or send a 4–8 digit DPS verification code. Ops can send a follow-up with `POST /api/ops/sms` and read the thread with `GET /api/ops/sms?requestId=FOS-…`. Ops can refund a charged booking with `POST /api/ops/refund`. Apply `migrations/d1/004_stripe_refund.sql` to production D1 `firstopenslot-db` before deploying refund handling. Local Postgres/PGlite uses `migrations/004_stripe_refund.sql`.
+Global Entry / NEXUS flow: `POST /api/requests` with `vertical=global-entry` requires conditional approval, then starts Stripe Checkout in `mode: "payment"` for $29. `checkout.session.completed` activates alerts. `charge.refunded` deactivates them. Apply `migrations/d1/005_global_entry_alerts.sql` to production D1 before deploying this flow.
+
+Inbound texts can ask for `PAY`/`LINK`, `STATUS`, or send a 4–8 digit DPS verification code. Global Entry customers can reply `PAUSE`, `RESUME`, or `BOOKED`. `STOP` and `HELP` follow Twilio defaults. Ops can send a follow-up with `POST /api/ops/sms` and read the thread with `GET /api/ops/sms?requestId=FOS-…`. Ops can refund a charged booking with `POST /api/ops/refund`. Apply `migrations/d1/004_stripe_refund.sql` to production D1 `firstopenslot-db` before deploying refund handling. Local Postgres/PGlite uses `migrations/004_stripe_refund.sql`.
 
 ## Routes
 

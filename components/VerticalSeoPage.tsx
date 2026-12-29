@@ -39,9 +39,17 @@ export function VerticalSeoPage({ verticalId, slug }: { verticalId: VerticalId; 
             },
             {
               "@type": "Service",
-              name: `${page.name} ${vertical.name} appointment concierge`,
+              name: vertical.alertModel
+                ? `${page.name} ${vertical.name} interview alerts`
+                : `${page.name} ${vertical.name} appointment concierge`,
               areaServed: page.name,
               provider: { "@type": "Organization", name: "First Open Slot" },
+              offers: {
+                "@type": "Offer",
+                price: `${vertical.feeDollars}.00`,
+                priceCurrency: "USD",
+              },
+              description: page.description,
             },
           ],
         }}
@@ -53,6 +61,14 @@ export function VerticalSeoPage({ verticalId, slug }: { verticalId: VerticalId; 
       <h1 className="mt-3 font-display text-4xl text-navy md:text-5xl">{page.title}</h1>
       <p className="mt-4 max-w-3xl text-lg leading-8 text-muted">{page.summary}</p>
       <p className="mt-4 max-w-3xl leading-7 text-ink">{page.localAngle}</p>
+      {vertical.alertModel ? (
+        <p className="mt-4 max-w-3xl leading-7 text-muted">
+          The $29 alert fee covers 90 days of texts or until you book, whichever comes first. If no
+          matching slot appears in 90 days, the fee is refunded in full. A conditionally approved
+          application is required. NEXUS applicants should also note the April 1, 2027 CBSA two-year
+          interview deadline where it applies.
+        </p>
+      ) : null}
       <div className="mt-6 rounded-2xl border border-line bg-paper p-5">
         <p className="text-sm font-semibold text-gold">Typical estimated wait</p>
         <p className="mt-1 font-display text-3xl text-navy">{page.waitLabel}</p>

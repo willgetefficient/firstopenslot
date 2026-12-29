@@ -4,6 +4,7 @@ import {
   VERTICAL_IDS,
   getVertical,
   getVerticalMetro,
+  getVerticalOffice,
   isVerticalId,
   verticalFromAppointmentType,
   type VerticalId,
@@ -31,12 +32,12 @@ export const requestSchema = z
   .object({
     vertical: z.enum(VERTICAL_IDS).optional(),
     appointmentType: z.string().trim().min(1, "Choose an appointment type."),
-    metroSlug: z.string().trim().min(1, "Choose a location."),
-    officeSlugs: z.array(z.string()).min(1, "Choose at least one office.").max(3, "Choose up to 3 offices."),
+    metroSlug: z.string().trim().optional().default(""),
+    officeSlugs: z.array(z.string()).min(1, "Choose at least one office.").max(10, "Choose up to 10 locations."),
     dateStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a start date."),
     dateEnd: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter an end date."),
-    timeOfDay: z.enum(timeOfDayOptions),
-    fullName: z.string().trim().min(2, "Enter your full name.").max(120),
+    timeOfDay: z.enum(timeOfDayOptions).optional().default("any"),
+    fullName: z.string().trim().max(120).optional().default(""),
     email: z.string().trim().email("Enter a valid email.").max(160),
     phone: z
       .string()
@@ -46,6 +47,7 @@ export const requestSchema = z
     smsOptIn: z.literal(true, { error: "SMS consent is required so we can text booking updates." }),
     notes: z.string().trim().max(1000).optional().default(""),
     company: z.string().max(0).optional().default(""),
+    conditionalApproved: z.boolean().optional(),
   })
   .superRefine((value, ctx) => {
     if (value.dateEnd < value.dateStart) {
@@ -76,6 +78,51 @@ export const requestSchema = z
         path: ["appointmentType"],
         message: "Choose an appointment type for this service.",
       });
+    }
+
+    if (verticalId === "global-entry") {
+      if (typeof value.conditionalApproved !== "boolean") {
+        ctx.addIssue({
+          code: "custom",
+          path: ["conditionalApproved"],
+          message: "Tell us whether CBP has conditionally approved the application.",
+        });
+      }
+      for (const slug of value.officeSlugs) {
+        if (!getVerticalOffice("global-entry", slug)) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["officeSlugs"],
+            message: "Choose enrollment centers for Global Entry or NEXUS.",
+          });
+        }
+      }
+      return;
+    }
+
+    if (value.fullName.trim().length < 2) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["fullName"],
+        message: "Enter your full name.",
+      });
+    }
+
+    if (value.officeSlugs.length > 3) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["officeSlugs"],
+        message: "Choose up to 3 offices.",
+      });
+    }
+
+    if (!value.metroSlug) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["metroSlug"],
+        message: "Choose a location.",
+      });
+      return;
     }
 
     if (verticalId === "texas-dps") {
@@ -138,10 +185,20 @@ export const requestSchema = z
       }
     }
   })
-  .transform((value) => ({
-    ...value,
-    vertical: resolveVertical(value.vertical, value.appointmentType),
-  }));
+  .transform((value) => {
+    const vertical = resolveVertical(value.vertical, value.appointmentType);
+    const metroSlug =
+      vertical === "global-entry" ? value.metroSlug || value.officeSlugs[0] || "" : value.metroSlug;
+    const fullName =
+      value.fullName.trim() ||
+      (vertical === "global-entry" ? value.email.split("@")[0] || "Alert customer" : value.fullName);
+    return {
+      ...value,
+      vertical,
+      metroSlug,
+      fullName,
+    };
+  });
 
 export type BookingRequestInput = z.infer<typeof requestSchema>;
 

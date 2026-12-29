@@ -23,28 +23,39 @@ export function llmsTxt(): string {
 
   return `# ${BRAND}
 
-> Independent SMS appointment-booking concierge for hard-to-get appointments. Live verticals: Texas DPS, Global Entry and NEXUS interviews, Florida DHSMV road tests and REAL ID, and New Jersey MVC road tests and REAL ID.
+> Independent SMS appointment service for hard-to-get appointments. Live verticals: Texas DPS, Global Entry and NEXUS interview alerts, Florida DHSMV road tests and REAL ID, and New Jersey MVC road tests and REAL ID.
 
 ${DISCLAIMER}
 
-${BRAND} never hoards or resells appointment slots. We watch the offices and dates a customer chooses, text when a cancellation matches, and book the official appointment in the customer's own name after they relay the one-time verification code.
+${BRAND} never hoards or resells appointment slots. For Texas DPS, Florida DHSMV, and New Jersey MVC, we watch the offices and dates a customer chooses, text when a cancellation matches, and book the official appointment in the customer's own name after they relay the one-time verification code. For Global Entry and NEXUS, we monitor CBP enrollment-center availability and text a matching interview opening with a direct link. The customer books it themselves in their own Trusted Traveler account. We never collect Login.gov or TTP credentials.
 
 ## Pricing
 
-- Flat concierge fee: $39
-- Charged today: $0
-- When the $39 is charged: only after the customer's appointment is confirmed in their own name
+- Texas DPS, Florida DHSMV, and New Jersey MVC: flat $39 concierge fee, $0 today, charged only after the appointment is confirmed
+- Global Entry and NEXUS: $29 one-time alert fee, paid upfront through Stripe Checkout
+- The $29 fee covers 90 days of text alerts or until the customer books, whichever comes first
+- Full refund of the $29 fee if no slot matching the chosen centers and date window appears in 90 days
 - Government application and testing fees are separate and paid to the agency
-- If no appointment is confirmed, the customer does not owe the $39 concierge fee
+- Global Entry and NEXUS alerts require a conditionally approved application
 
 ## How it works
 
+Texas DPS, Florida DHSMV, and New Jersey MVC:
 1. Submit a request on the matching booking page with appointment type, locations, and dates.
 2. Save a card on the website or through the 1-tap SMS payment link. $0 is charged today.
 3. Receive an SMS slot alert when a matching cancellation opens.
 4. Relay the one-time verification code by text.
 5. The appointment is confirmed in the customer's name.
 6. The $39 fee is charged only after that confirmation.
+
+Global Entry and NEXUS:
+1. Confirm the application is conditionally approved.
+2. Choose Global Entry or NEXUS, enrollment centers, a date window, mobile number, and email.
+3. Pay the $29 alert fee through Stripe Checkout.
+4. Receive a text with a direct link when a matching interview opens.
+5. Book the interview yourself in your own Trusted Traveler account.
+6. Reply BOOKED to stop alerts. If no matching slot appears in 90 days, the fee is refunded in full.
+7. NEXUS applicants should note the April 1, 2027 CBSA two-year interview deadline where it applies.
 
 ## Supported verticals
 

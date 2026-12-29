@@ -1,5 +1,5 @@
 import Stripe from "stripe";
-import { BRAND, FEE_CENTS } from "@/lib/site";
+import { ALERT_FEE_CENTS, BRAND, FEE_CENTS } from "@/lib/site";
 import {
   statementSuffixForVertical,
   stripeVerticalMetadata,
@@ -44,12 +44,12 @@ export function getStripe(): Stripe | null {
   return new Stripe(key);
 }
 
-function checkoutIntegrationIdentifier(): string {
+function checkoutIntegrationIdentifier(prefix: "fos_setup" | "fos_alert"): string {
   const letters = "abcdefghijklmnopqrstuvwxyz";
   const bytes = new Uint8Array(8);
   crypto.getRandomValues(bytes);
   const suffix = Array.from(bytes, (byte) => letters[byte % letters.length]).join("");
-  return `fos_setup_${suffix}`;
+  return `${prefix}_${suffix}`;
 }
 
 export async function createStripeCustomer(input: {
@@ -101,7 +101,7 @@ export async function createSetupCheckoutSession(input: {
     setup_intent_data: {
       metadata,
     },
-    integration_identifier: checkoutIntegrationIdentifier(),
+    integration_identifier: checkoutIntegrationIdentifier("fos_setup"),
   });
 
   if (!session.url) {
@@ -109,6 +109,67 @@ export async function createSetupCheckoutSession(input: {
   }
 
   return { sessionId: session.id, url: session.url };
+}
+
+export async function createAlertCheckoutSession(input: {
+  customerId: string;
+  requestId: string;
+  origin: string;
+}): Promise<{ sessionId: string; url: string }> {
+  const stripe = getStripe();
+  if (!stripe) {
+    throw new Error("Stripe is not configured.");
+  }
+
+  const origin = input.origin.replace(/\/$/, "");
+  const metadata = {
+    ...metadataFor("global-entry"),
+    requestId: input.requestId,
+    feeCents: String(ALERT_FEE_CENTS),
+  };
+
+  // Hosted Checkout in payment mode. Omit payment_method_types so Card, Apple Pay,
+  // Google Pay, and Link appear from the Stripe account settings.
+  const session = await stripe.checkout.sessions.create({
+    mode: "payment",
+    currency: "usd",
+    customer: input.customerId,
+    success_url: `${origin}/global-entry/book?status=paid&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${origin}/global-entry/book?status=canceled`,
+    metadata,
+    payment_intent_data: {
+      metadata,
+      statement_descriptor_suffix: statementSuffixForVertical("global-entry"),
+      description: "First Open Slot Global Entry / NEXUS 90-day interview alerts",
+    },
+    line_items: [
+      {
+        quantity: 1,
+        price_data: {
+          currency: "usd",
+          unit_amount: ALERT_FEE_CENTS,
+          product_data: {
+            name: "Global Entry / NEXUS interview alerts",
+            description:
+              "90 days of text alerts, or until you book, whichever comes first. Full refund if no matching slot appears in 90 days.",
+          },
+        },
+      },
+    ],
+    integration_identifier: checkoutIntegrationIdentifier("fos_alert"),
+  });
+
+  if (!session.url) {
+    throw new Error("Stripe did not return a Checkout Session URL.");
+  }
+
+  return { sessionId: session.id, url: session.url };
+}
+
+export async function retrieveCheckoutSession(sessionId: string) {
+  const stripe = getStripe();
+  if (!stripe) return null;
+  return stripe.checkout.sessions.retrieve(sessionId, { expand: ["payment_intent", "setup_intent"] });
 }
 
 export async function retrieveSetupCheckoutSession(sessionId: string) {

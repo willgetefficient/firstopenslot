@@ -67,6 +67,15 @@ export async function validTwilioSignature(
   return false;
 }
 
+export function twimlEmpty(): string {
+  return `<?xml version="1.0" encoding="UTF-8"?><Response></Response>`;
+}
+
+export function isTwilioDefaultKeyword(body: string): boolean {
+  const command = body.trim().toUpperCase();
+  return ["STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT", "HELP", "INFO"].includes(command);
+}
+
 export function twimlMessage(body: string): string {
   const escaped = body
     .replace(/&/g, "&amp;")

@@ -2,6 +2,7 @@ import { inboundSmsReply } from "@/lib/sms";
 import {
   formParams,
   twilioSignatureRequired,
+  twimlEmpty,
   twimlMessage,
   validTwilioSignature,
 } from "@/lib/twilio-webhook";
@@ -33,5 +34,6 @@ export async function POST(request: Request) {
   }
 
   const reply = await inboundSmsReply({ from, to, body, messageSid });
+  if (!reply) return xml(twimlEmpty());
   return xml(twimlMessage(reply));
 }

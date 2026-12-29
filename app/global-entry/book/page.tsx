@@ -13,7 +13,7 @@ export const metadata = pageMetadata({
 export default function GlobalEntryBookPage({
   searchParams,
 }: {
-  searchParams: Promise<{ metro?: string; office?: string }>;
+  searchParams: Promise<{ metro?: string; office?: string; status?: string }>;
 }) {
   return <VerticalBookPage verticalId="global-entry" searchParams={searchParams} />;
 }

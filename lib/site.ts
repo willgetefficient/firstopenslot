@@ -3,6 +3,10 @@ export const CANONICAL_ORIGIN = "https://firstopenslot.com";
 export const SUPPORT_EMAIL = "support@firstopenslot.com";
 export const FEE_DOLLARS = 39;
 export const FEE_CENTS = 3900;
+export const ALERT_FEE_DOLLARS = 29;
+export const ALERT_FEE_CENTS = 2900;
+export const ALERT_WINDOW_DAYS = 90;
+export const NEXUS_INTERVIEW_DEADLINE = "April 1, 2027";
 export const TAGLINE = "SMS concierge for hard-to-get appointments";
 
 export const DISCLAIMER =
